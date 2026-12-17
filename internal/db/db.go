@@ -235,6 +235,9 @@ func addColumnIfNotExists(db *sql.DB, tableName, columnName, columnType string) 
 			break
 		}
 	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
 
 	if !exists {
 		query := fmt.Sprintf("ALTER TABLE %s ADD COLUMN %s %s", tableName, columnName, columnType)

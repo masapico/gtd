@@ -76,7 +76,8 @@ func asciiJSON(s string) string {
 		for _, u := range utf16.Encode([]rune{r}) {
 			b.WriteString(`\u`)
 			hex := strconv.FormatUint(uint64(u), 16)
-			b.WriteString(strings.Repeat("0", 4-len(hex)) + hex)
+			b.WriteString(strings.Repeat("0", 4-len(hex)))
+			b.WriteString(hex)
 		}
 	}
 	return b.String()

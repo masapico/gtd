@@ -306,7 +306,7 @@ func calculateSHA256(filePath string) (string, error) {
 func writeChecksums(checksumPath string, results []ReleaseResult) error {
 	var sb strings.Builder
 	for _, res := range results {
-		sb.WriteString(fmt.Sprintf("%s  %s\n", res.SHA256, res.ZipName))
+		fmt.Fprintf(&sb, "%s  %s\n", res.SHA256, res.ZipName)
 	}
 	return os.WriteFile(checksumPath, []byte(sb.String()), 0644)
 }

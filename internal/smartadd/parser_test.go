@@ -169,11 +169,6 @@ func TestParse(t *testing.T) {
 	}
 }
 
-//go:fix inline
-func strPtr(s string) *string {
-	return new(s)
-}
-
 func TestParseProjectRef(t *testing.T) {
 	now := time.Date(2026, 10, 24, 10, 0, 0, 0, time.Local)
 	cases := []struct {

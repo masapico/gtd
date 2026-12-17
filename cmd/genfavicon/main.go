@@ -139,7 +139,7 @@ func RenderBitmap(size int) *image.RGBA {
 					} else if tGrad > 1 {
 						tGrad = 1
 					}
-					bgR := 0.0 + (0.0-0.0)*tGrad
+					bgR := 0.0 // R は上端・下端とも 0
 					bgG := 123.0 + (76.0-123.0)*tGrad
 					bgB := 192.0 + (120.0-192.0)*tGrad
 					bgA := 255.0

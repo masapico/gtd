@@ -188,7 +188,7 @@ func TestProjectReviewDetailGroups(t *testing.T) {
 	db.CreateItem(database, &model.Item{Title: "2 番目", Status: "next", ProjectID: &pID})
 	db.CreateItem(database, &model.Item{Title: "資料", Status: "reference", ProjectID: &pID})
 	db.CreateItem(database, &model.Item{Title: "いつか", Status: "someday", ProjectID: &pID})
-	for i := 0; i < 7; i++ {
+	for range 7 {
 		id, _ := db.CreateItem(database, &model.Item{Title: "完了", Status: "next", ProjectID: &pID})
 		db.UpdateItemStatus(database, id, "done")
 	}

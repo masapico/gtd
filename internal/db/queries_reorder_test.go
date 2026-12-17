@@ -55,6 +55,9 @@ func projectOrder(t *testing.T, database *sql.DB, pID int64) []int64 {
 		}
 		ids = append(ids, id)
 	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("rows iteration failed: %v", err)
+	}
 	return ids
 }
 

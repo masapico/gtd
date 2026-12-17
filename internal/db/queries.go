@@ -107,6 +107,9 @@ func GetSidebarCounts(db *sql.DB) (model.SidebarCounts, error) {
 			counts.Done = count
 		}
 	}
+	if err := rows.Err(); err != nil {
+		return counts, err
+	}
 
 	// Next Action件数は、item_state ビューの is_available = 1（開始日が未来のものを除き、順次プロジェクトで待機中のタスクも除いた実行可能タスク）をカウント
 	_ = db.QueryRow(`
@@ -168,24 +171,25 @@ func GetItems(db *sql.DB, filter model.ItemFilter) ([]model.Item, error) {
 	var conditions []string
 	var args []any
 
-	if filter.View != "" {
-		if filter.View == "project" {
-			// プロジェクト別表示の場合は全ステータス（または未完了優先）
-			if filter.ProjectID != nil {
-				conditions = append(conditions, "i.project_id = ?")
-				args = append(args, *filter.ProjectID)
-			}
-		} else if filter.View == "next" {
-			// item_state 導出ビューにより、status='next' かつ未来開始日除外かつ順次実行で未ブロックのもの
-			conditions = append(conditions, "s.is_available = 1")
-		} else if filter.View == "scheduled" {
-			// 期限・予定ビュー: 未完了かつ（期日がある、または未来の開始日待ち）
-			conditions = append(conditions, "i.status != 'done'")
-			conditions = append(conditions, "((i.due_date IS NOT NULL AND i.due_date != '') OR (i.start_date IS NOT NULL AND i.start_date != '' AND i.start_date > date('now', 'localtime')))")
-		} else {
-			conditions = append(conditions, "i.status = ?")
-			args = append(args, filter.View)
+	switch filter.View {
+	case "":
+		// ビュー指定なし: ステータスで絞り込まない
+	case "project":
+		// プロジェクト別表示の場合は全ステータス（または未完了優先）
+		if filter.ProjectID != nil {
+			conditions = append(conditions, "i.project_id = ?")
+			args = append(args, *filter.ProjectID)
 		}
+	case "next":
+		// item_state 導出ビューにより、status='next' かつ未来開始日除外かつ順次実行で未ブロックのもの
+		conditions = append(conditions, "s.is_available = 1")
+	case "scheduled":
+		// 期限・予定ビュー: 未完了かつ（期日がある、または未来の開始日待ち）
+		conditions = append(conditions, "i.status != 'done'")
+		conditions = append(conditions, "((i.due_date IS NOT NULL AND i.due_date != '') OR (i.start_date IS NOT NULL AND i.start_date != '' AND i.start_date > date('now', 'localtime')))")
+	default:
+		conditions = append(conditions, "i.status = ?")
+		args = append(args, filter.View)
 	}
 
 	if filter.ContextID != nil {
@@ -300,6 +304,9 @@ func GetItems(db *sql.DB, filter model.ItemFilter) ([]model.Item, error) {
 
 		items = append(items, it)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 
 	// 各アイテムのContextを取得
 	for idx := range items {
@@ -318,7 +325,11 @@ func GetItems(db *sql.DB, filter model.ItemFilter) ([]model.Item, error) {
 					contexts = append(contexts, c)
 				}
 			}
+			ctxErr := ctxRows.Err()
 			ctxRows.Close()
+			if ctxErr != nil {
+				return nil, ctxErr
+			}
 			items[idx].Contexts = contexts
 		}
 	}
@@ -398,7 +409,11 @@ func GetItemByID(db *sql.DB, id int64) (*model.Item, error) {
 				it.Contexts = append(it.Contexts, c)
 			}
 		}
+		ctxErr := ctxRows.Err()
 		ctxRows.Close()
+		if ctxErr != nil {
+			return nil, ctxErr
+		}
 	}
 
 	// Attachments取得
@@ -415,7 +430,11 @@ func GetItemByID(db *sql.DB, id int64) (*model.Item, error) {
 				it.Attachments = append(it.Attachments, a)
 			}
 		}
+		attErr := attRows.Err()
 		attRows.Close()
+		if attErr != nil {
+			return nil, attErr
+		}
 	}
 	it.AttachCount = len(it.Attachments)
 
@@ -700,7 +719,7 @@ func GetProjects(db *sql.DB, status string) ([]model.Project, error) {
 		}
 		projects = append(projects, p)
 	}
-	return projects, nil
+	return projects, rows.Err()
 }
 
 // GetProjectByID は単一のプロジェクトを取得します
@@ -1088,7 +1107,7 @@ func GetContexts(db *sql.DB) ([]model.Context, error) {
 		}
 		contexts = append(contexts, c)
 	}
-	return contexts, nil
+	return contexts, rows.Err()
 }
 
 // CreateContext は新しいコンテキストタグを作成します
@@ -1197,7 +1216,7 @@ func GetAttachmentsByItemID(db *sql.DB, itemID int64) ([]model.Attachment, error
 		}
 		list = append(list, a)
 	}
-	return list, nil
+	return list, rows.Err()
 }
 
 // GetAttachmentByID は単一の添付ファイルを取得します
@@ -1296,7 +1315,7 @@ func GetActiveProjectsForReview(db *sql.DB) ([]model.Project, error) {
 		}
 		projects = append(projects, p)
 	}
-	return projects, nil
+	return projects, rows.Err()
 }
 
 // GetStaleItemsForReview は週次レビュー Step 3 用に、7日以上棚卸しされていない Waiting / Someday アイテムを取得します
@@ -1347,7 +1366,7 @@ func GetStaleItemsForReview(db *sql.DB) ([]model.Item, error) {
 		}
 		items = append(items, it)
 	}
-	return items, nil
+	return items, rows.Err()
 }
 
 // MarkItemReviewed はアイテムのレビュー日時を現在日時に更新します
@@ -1438,6 +1457,9 @@ func SearchOmni(database *sql.DB, query string, itemLimit, attachLimit int) (*mo
 
 		result.Items = append(result.Items, it)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("item search iteration failed: %w", err)
+	}
 
 	// 2. Attachments 検索（ラベル、パス/URL/ファイル名を検索）
 	attachQuery := `
@@ -1475,6 +1497,9 @@ func SearchOmni(database *sql.DB, query string, itemLimit, attachLimit int) (*mo
 		}
 
 		result.Attachments = append(result.Attachments, a)
+	}
+	if err := attRows.Err(); err != nil {
+		return nil, fmt.Errorf("attachment search iteration failed: %w", err)
 	}
 
 	// 3. Launchers 検索（名前、キーワード/説明、パスを検索）
@@ -1549,7 +1574,7 @@ func GetAllLaunchers(database *sql.DB) ([]model.Launcher, error) {
 		}
 		launchers = append(launchers, l)
 	}
-	return launchers, nil
+	return launchers, rows.Err()
 }
 
 // UpdateLauncher は既存のランチャーを更新します
@@ -1632,5 +1657,5 @@ func SearchLaunchers(database *sql.DB, query string, limit int) ([]model.Launche
 		}
 		list = append(list, l)
 	}
-	return list, nil
+	return list, rows.Err()
 }

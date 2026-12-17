@@ -94,9 +94,10 @@ func TestBackupRun(t *testing.T) {
 			t.Fatalf("failed to read zip entry %q: %v", f.Name, err)
 		}
 
-		if f.Name == "gtd.db" {
+		switch f.Name {
+		case "gtd.db":
 			extractedDBBytes = data
-		} else if f.Name == "images/shot1.png" {
+		case "images/shot1.png":
 			extractedImg1Bytes = data
 		}
 	}
