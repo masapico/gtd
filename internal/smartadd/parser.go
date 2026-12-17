@@ -16,6 +16,8 @@ type ParsedTask struct {
 	StartDate  *string  // YYYY-MM-DD (開始日 ~)
 	DueDate    *string  // YYYY-MM-DD (期日 ^)
 	WaitingOn  string   // 待っている相手 (@名前)。指定があれば Waiting For として登録する
+	ProjectRef string   // 追加先プロジェクト名の前方一致 (+名前)。照合と、一致しないときにタイトルへ戻すのは呼び出し側が行う
+	ProjectTok string   // ProjectRef の元のトークン（+ 付き。一致しなかったときにタイトルへ戻す用）
 }
 
 var (
@@ -24,6 +26,7 @@ var (
 		"＃", "#",
 		"＾", "^",
 		"＠", "@",
+		"＋", "+",
 		"〜", "~",
 		"～", "~", // 波ダッシュ
 		"　", " ", // 全角スペースを半角スペースへ
@@ -33,10 +36,25 @@ var (
 	isoDateRegex   = regexp.MustCompile(`^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$`)
 	shortDateRegex = regexp.MustCompile(`^(\d{1,2})[-/](\d{1,2})$`)
 	plusDaysRegex  = regexp.MustCompile(`^\+(\d+)([dw])$`)
+	// 「+1」「+3d」のような数値はプロジェクト指定とみなさない
+	numericPlusRegex = regexp.MustCompile(`^\+[\d.,]+[a-z]?$`)
 )
 
-// Parse は入力文字列から期日（^）、開始日（~）、コンテキスト（#）、待っている相手（@）を抽出し、クリーンなタイトルと属性を返します
+// Parse は入力文字列から期日（^）、開始日（~）、コンテキスト（#）、待っている相手（@）、プロジェクト（+）を抽出し、クリーンなタイトルと属性を返します
 func Parse(input string, now time.Time) ParsedTask {
+	return ParseWith(input, now, Options{People: true, Projects: true})
+}
+
+// Options は Parse で解釈する記法を選びます（^期日・~開始日・#コンテキストは常に解釈する）
+type Options struct {
+	People   bool // @相手 を解釈する
+	Projects bool // +プロジェクト を解釈する
+}
+
+// ParseWith は opts で選んだ記法だけを解釈します。解釈しない記法のトークンはタイトルに残ります。
+// 詳細ペインのタイトル編集のように入力途中で自動保存される場面では、@ / + を無効にして
+// 「@山」のような打ちかけの値で相手やプロジェクトが決まってしまうのを防ぎます。
+func ParseWith(input string, now time.Time, opts Options) ParsedTask {
 	normalized := fullWidthReplacer.Replace(input)
 	tokens := strings.Fields(normalized)
 
@@ -45,6 +63,7 @@ func Parse(input string, now time.Time) ParsedTask {
 	var startDate *string
 	var dueDate *string
 	var waitingOn string
+	var projectRef, projectTok string
 
 	for _, token := range tokens {
 		// 1. 期日判定 (^)
@@ -83,8 +102,15 @@ func Parse(input string, now time.Time) ParsedTask {
 		}
 
 		// 4. 待っている相手 (@)。複数あれば最初のものを使い、残りはタイトルに残す
-		if strings.HasPrefix(token, "@") && len(token) > 1 && waitingOn == "" {
+		if opts.People && strings.HasPrefix(token, "@") && len(token) > 1 && waitingOn == "" {
 			waitingOn = strings.TrimPrefix(token, "@")
+			continue
+		}
+
+		// 5. 追加先プロジェクト (+)。複数あれば最初のものを使い、残りはタイトルに残す
+		if opts.Projects && strings.HasPrefix(token, "+") && len(token) > 1 && projectRef == "" && !numericPlusRegex.MatchString(strings.ToLower(token)) {
+			projectRef = strings.TrimPrefix(token, "+")
+			projectTok = token
 			continue
 		}
 
@@ -104,6 +130,8 @@ func Parse(input string, now time.Time) ParsedTask {
 		StartDate:  startDate,
 		DueDate:    dueDate,
 		WaitingOn:  waitingOn,
+		ProjectRef: projectRef,
+		ProjectTok: projectTok,
 	}
 }
 

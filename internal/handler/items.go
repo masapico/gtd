@@ -59,6 +59,27 @@ func (h *Handler) CreateItem(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// +プロジェクト: 進行中プロジェクトに一致すればそのプロジェクトの Next として登録する。
+	// 一致しなければトークンをタイトルに戻し、通知で知らせる
+	var projectName, projectNote string
+	if parsed.ProjectRef != "" && pID == nil {
+		projects, _ := db.GetProjects(h.DB, "active")
+		if p, ambiguous := matchProject(projects, parsed.ProjectRef); p != nil {
+			pID = &p.ID
+			projectName = p.Name
+			if status == "inbox" {
+				status = "next"
+			}
+		} else {
+			title = strings.TrimSpace(title + " " + parsed.ProjectTok)
+			if ambiguous {
+				projectNote = "「" + parsed.ProjectRef + "」に一致するプロジェクトが複数あります"
+			} else {
+				projectNote = "プロジェクト「" + parsed.ProjectRef + "」が見つかりません"
+			}
+		}
+	}
+
 	dueDate := r.FormValue("due_date")
 	var pDueDate *string
 	if dueDate != "" {
@@ -101,17 +122,25 @@ func (h *Handler) CreateItem(w http.ResponseWriter, r *http.Request) {
 		WaitingOn:  parsed.WaitingOn,
 	}
 
-	_, err := db.CreateItem(h.DB, item)
+	id, err := db.CreateItem(h.DB, item)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+	item.ProjectName = projectName
 
-	// 画面全体の各ペインへ再読み込みイベントを発火し、Smart Add の解釈結果をトーストで通知
+	// 画面全体の各ペインへ再読み込みイベントを発火し、Smart Add の解釈結果を「開く」付きの通知で知らせる
+	msg := captureToastMessage(item)
+	if projectNote != "" {
+		msg += "（" + projectNote + "）"
+	}
 	h.TriggerJSON(w, map[string]any{
 		"itemChanged":    true,
 		"contextChanged": true,
-		"showToast":      url.QueryEscape(captureToastMessage(item)),
+		"itemCaptured": map[string]any{
+			"id":      id,
+			"message": url.QueryEscape(msg),
+		},
 	})
 	w.WriteHeader(http.StatusOK)
 }
@@ -121,6 +150,9 @@ func captureToastMessage(item *model.Item) string {
 	parts := []string{item.StatusLabel() + " に追加: " + item.Title}
 	if item.WaitingOn != "" {
 		parts = append(parts, "相手 "+item.WaitingOn)
+	}
+	if item.ProjectName != "" {
+		parts = append(parts, "プロジェクト "+item.ProjectName)
 	}
 	for _, c := range item.Contexts {
 		parts = append(parts, c.Name)
@@ -132,6 +164,30 @@ func captureToastMessage(item *model.Item) string {
 		parts = append(parts, "開始 "+monthDay(d))
 	}
 	return strings.Join(parts, " · ")
+}
+
+// matchProject は Smart Add の +名前 に一致するプロジェクトを返します。
+// 名前の完全一致（大文字小文字を区別しない）を優先し、なければ前方一致がちょうど 1 件のときに返します。
+// 前方一致が複数あれば nil と ambiguous=true を返します。
+func matchProject(projects []model.Project, ref string) (p *model.Project, ambiguous bool) {
+	ref = strings.ToLower(strings.TrimSpace(ref))
+	if ref == "" {
+		return nil, false
+	}
+	var prefix []*model.Project
+	for i := range projects {
+		name := strings.ToLower(projects[i].Name)
+		if name == ref {
+			return &projects[i], false
+		}
+		if strings.HasPrefix(name, ref) {
+			prefix = append(prefix, &projects[i])
+		}
+	}
+	if len(prefix) == 1 {
+		return prefix[0], false
+	}
+	return nil, len(prefix) > 1
 }
 
 // monthDay は YYYY-MM-DD を M/D 表記に変換します（解析できない場合はそのまま返す）
@@ -202,8 +258,9 @@ func (h *Handler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 		pStartDate = &s
 	}
 
-	// Smart Add 構文解析 (^期日, ~開始日, #コンテキスト)
-	parsed := smartadd.Parse(title, time.Now())
+	// Smart Add 構文解析 (^期日, ~開始日, #コンテキスト)。入力途中で自動保存されるため、
+	// @相手・+プロジェクトは解釈しない（相手欄・プロジェクト欄で設定する）
+	parsed := smartadd.ParseWith(title, time.Now(), smartadd.Options{})
 	syntaxDetected := false
 	if parsed.CleanTitle != title || len(parsed.Contexts) > 0 || (parsed.DueDate != nil && (pDueDate == nil || *pDueDate != *parsed.DueDate)) || (parsed.StartDate != nil && (pStartDate == nil || *pStartDate != *parsed.StartDate)) {
 		syntaxDetected = true
@@ -244,13 +301,6 @@ func (h *Handler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 
 	_, waitingOnSet := r.Form["waiting_on"]
 	waitingOn := r.FormValue("waiting_on")
-	// タイトルに @相手 を書いたら Waiting For にして相手を設定する
-	if parsed.WaitingOn != "" {
-		syntaxDetected = true
-		status = "waiting"
-		waitingOn = parsed.WaitingOn
-		waitingOnSet = true
-	}
 
 	item := &model.Item{
 		ID:           id,

@@ -3,7 +3,7 @@
   <div class="sidebar-section-title">Views</div>
 
   <a class="nav-item {{if eq .Counts.Inbox 0}}{{else}}has-unread{{end}}" 
-     data-nav="inbox"
+     data-nav="inbox" data-inbox-count="{{.Counts.Inbox}}"
      href="/?view=inbox" hx-get="/partials/items?view=inbox" 
      hx-target="#main-content-pane" 
      onclick="closeDetailPane()">

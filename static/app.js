@@ -1071,6 +1071,47 @@ document.addEventListener('itemPromoted', (e) => {
   }
 });
 
+// Quick Capture の登録結果: 解釈結果を出し、「開く」で登録したアイテムの詳細を開く
+document.addEventListener('itemCaptured', (e) => {
+  const d = e.detail || {};
+  showSnackbar(decodeToastMessage(d.message) || '追加しました', {
+    actionLabel: d.id ? '開く' : undefined,
+    onAction: d.id ? () => {
+      selectedItemId = String(d.id);
+      openDetailPane(d.id);
+      htmx.ajax('GET', `/items/${d.id}/detail`, { target: '#item-detail-pane', swap: 'innerHTML' });
+    } : undefined,
+  });
+});
+
+// Quick Capture: 登録に成功したら入力欄を空にしてフォーカスを保つ（続けて書き出せる）。失敗時は入力を残す
+function onQuickCaptureDone(e) {
+  const src = e.detail?.ctx?.sourceElement ?? e.detail?.elt ?? e.target;
+  const form = src?.closest?.('form.quick-capture-form');
+  if (!form) return;
+  const status = e.detail?.ctx?.response?.status ?? e.detail?.xhr?.status ?? 0;
+  if (status < 200 || status >= 400) return;
+  const input = form.querySelector('#quick-capture-input');
+  if (!input) return;
+  input.value = '';
+  input.focus();
+}
+document.addEventListener('htmx:after:request', onQuickCaptureDone);
+document.addEventListener('htmx:afterRequest', onQuickCaptureDone);
+
+// タブのタイトルに Inbox の件数を出す（別のウィンドウで作業していても溜まり具合が見える）。
+// アラーム・タイマーでタイトルを点滅させている間は、点滅が戻す先のタイトルだけを更新する
+function updateDocumentTitle() {
+  const el = document.querySelector('#sidebar-pane [data-inbox-count]');
+  if (!el) return;
+  const n = parseInt(el.dataset.inboxCount, 10) || 0;
+  originalDocumentTitle = n > 0 ? `Inbox (${n}) · ${APP_TITLE}` : APP_TITLE;
+  if (!alertIntervalId) document.title = originalDocumentTitle;
+}
+document.addEventListener('htmx:afterSwap', updateDocumentTitle);
+document.addEventListener('htmx:after:swap', updateDocumentTitle);
+document.addEventListener('DOMContentLoaded', updateDocumentTitle);
+
 // 削除は即時に送らず、Snackbar の表示中は保留して「元に戻す」で取り消せるようにする
 const pendingDeletes = new Map(); // itemId -> timeoutId
 const DELETE_UNDO_MS = 5000;
@@ -1532,7 +1573,8 @@ let currentAlertType = ''; // 'timer' | 'alarm' | ''
 
 let isTimeAlertActive = false;
 let alertIntervalId = null;
-let originalDocumentTitle = document.title || 'GTD - Getting Things Done';
+const APP_TITLE = 'Getting Things Done';
+let originalDocumentTitle = APP_TITLE; // updateDocumentTitle が Inbox の件数を付けて更新する
 let audioCtx = null;
 
 const clockWeekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

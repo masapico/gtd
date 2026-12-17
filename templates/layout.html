@@ -26,9 +26,9 @@
   <!-- 「戻る / 進む」は部分差し替えではなくページ再読み込みで復元する（JS 側の状態と確実に揃えるため） -->
   <meta name="htmx-config" content='{"history":"reload"}'>
 
-  <link rel="stylesheet" href="/static/style.css?v=28">
+  <link rel="stylesheet" href="/static/style.css?v=29">
   <script src="/static/htmx.min.js"></script>
-  <script src="/static/app.js?v=28"></script>
+  <script src="/static/app.js?v=29"></script>
 </head>
 <body hx-ext="morph">
 
@@ -50,7 +50,7 @@
     <!-- Center Inputs (Quick Capture + Omnisearch) -->
     <div class="topbar-inputs-container">
       <!-- Quick Capture Form -->
-      <form class="quick-capture-form" hx-post="/items" hx-swap="none" onsubmit="setTimeout(() => { document.getElementById('quick-capture-input').value = ''; }, 30);">
+      <form class="quick-capture-form" hx-post="/items" hx-swap="none">
         <div class="quick-capture-wrapper">
           <svg class="quick-capture-icon" viewBox="0 0 24 24">
             <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
@@ -67,7 +67,7 @@
           >
         </div>
         <div id="quick-capture-hint" class="quick-capture-hint">
-          <code>#PC</code> Context ・ <code>^today</code> <code>^金</code> <code>^10/31</code> <code>^+3d</code> 期日 ・ <code>~月</code> 開始日 ・ <code>@山田</code> 待ち ・ Enter で Inbox へ
+          <code>#PC</code> Context ・ <code>^today</code> <code>^金</code> <code>^10/31</code> <code>^+3d</code> 期日 ・ <code>~月</code> 開始日 ・ <code>@山田</code> 待ち ・ <code>+PJ名</code> プロジェクト ・ Enter で Inbox へ
         </div>
       </form>
 

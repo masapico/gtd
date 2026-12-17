@@ -235,3 +235,47 @@ func TestNextViewGroupsByContextOnlyForAll(t *testing.T) {
 		t.Errorf("絞り込み時は通常の一覧にする")
 	}
 }
+
+func TestQuickCaptureProjectRef(t *testing.T) {
+	h, mux, cleanup := setupTestServer(t)
+	defer cleanup()
+
+	pid, _ := db.CreateProject(h.DB, &model.Project{Name: "社内勉強会"})
+	_, _ = db.CreateProject(h.DB, &model.Project{Name: "展示会A"})
+	_, _ = db.CreateProject(h.DB, &model.Project{Name: "展示会B"})
+	_, _ = db.CreateProject(h.DB, &model.Project{Name: "完了済みPJ", Status: "done"})
+
+	// 前方一致 1 件 → そのプロジェクトの Next として登録し、通知に「開く」用の ID を含める
+	rec := postForm(t, mux, "POST", "/items", url.Values{"title": {"会議室を押さえる +社内"}})
+	trig := rec.Header().Get("HX-Trigger")
+	if !strings.Contains(trig, "itemCaptured") || !strings.Contains(trig, url.QueryEscape("プロジェクト 社内勉強会")) {
+		t.Errorf("HX-Trigger = %s", trig)
+	}
+	items, _ := db.GetItems(h.DB, model.ItemFilter{View: "project", ProjectID: &pid})
+	if len(items) != 1 || items[0].Title != "会議室を押さえる" || items[0].Status != "next" {
+		t.Fatalf("project item = %+v", items)
+	}
+
+	// 複数一致・一致なし（完了済みは対象外）→ Inbox に登録し、トークンはタイトルに残す
+	for _, c := range []struct{ input, title, note string }{
+		{"ブース設営 +展示会", "ブース設営 +展示会", "複数あります"},
+		{"振り返り +完了済み", "振り返り +完了済み", "見つかりません"},
+	} {
+		rec := postForm(t, mux, "POST", "/items", url.Values{"title": {c.input}})
+		if trig := rec.Header().Get("HX-Trigger"); !strings.Contains(trig, url.QueryEscape(c.note)) {
+			t.Errorf("%s: notice should mention %q: %s", c.input, c.note, trig)
+		}
+	}
+	inbox, _ := db.GetInboxItems(h.DB)
+	if len(inbox) != 2 || inbox[0].Title != "ブース設営 +展示会" || inbox[1].Title != "振り返り +完了済み" {
+		t.Fatalf("inbox = %+v", inbox)
+	}
+
+	// 詳細ペインのタイトル編集では @ / + を解釈しない（打ちかけの値で決まらないように）
+	id := inbox[0].ID
+	postForm(t, mux, "PUT", fmt.Sprintf("/items/%d", id), url.Values{"title": {"ブース設営 @山 +社"}, "status": {"inbox"}})
+	it, _ := db.GetItemByID(h.DB, id)
+	if it.Title != "ブース設営 @山 +社" || it.WaitingOn != "" || it.ProjectID != nil || it.Status != "inbox" {
+		t.Fatalf("detail edit should keep @/+ as text: %+v", it)
+	}
+}

@@ -173,3 +173,31 @@ func TestParse(t *testing.T) {
 func strPtr(s string) *string {
 	return new(s)
 }
+
+func TestParseProjectRef(t *testing.T) {
+	now := time.Date(2026, 10, 24, 10, 0, 0, 0, time.Local)
+	cases := []struct {
+		input, title, ref string
+	}{
+		{"会議室を予約 +勉強会 #PC", "会議室を予約", "勉強会"},
+		{"資料作成 ＋展示会", "資料作成", "展示会"},
+		{"1 +1 する", "1 +1 する", ""},         // 数値はプロジェクト指定ではない
+		{"見積もり +3d 確認", "見積もり +3d 確認", ""}, // ^/~ のない +3d もタイトルのまま
+		{"A +x +y", "A +y", "x"},           // 最初の 1 つだけ使う
+	}
+	for _, c := range cases {
+		got := Parse(c.input, now)
+		if got.CleanTitle != c.title || got.ProjectRef != c.ref {
+			t.Errorf("Parse(%q) = title %q ref %q, want %q %q", c.input, got.CleanTitle, got.ProjectRef, c.title, c.ref)
+		}
+		if c.ref != "" && got.ProjectTok != "+"+c.ref {
+			t.Errorf("Parse(%q).ProjectTok = %q", c.input, got.ProjectTok)
+		}
+	}
+
+	// 自動保存されるタイトル編集では @ / + を解釈しない
+	got := ParseWith("返事待ち @山 +勉 #PC", now, Options{})
+	if got.CleanTitle != "返事待ち @山 +勉" || got.WaitingOn != "" || got.ProjectRef != "" || len(got.Contexts) != 1 {
+		t.Errorf("ParseWith without people/projects = %+v", got)
+	}
+}
