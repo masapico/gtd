@@ -37,9 +37,10 @@ type ItemListData struct {
 	ScheduledSections []model.ScheduledSection
 	ProjectSections   []model.ProjectSection
 	DoneSections      []model.DoneSection
-	DoneHasMore       bool // Done ビューで表示上限より古い完了済みが残っているか
-	DoneNextLimit     int  // 「さらに表示」で指定する表示上限
-	Limit             int  // URL で指定された表示上限（既定値なら 0）
+	ContextSections   []model.ContextSection // Next Actions の「すべて」表示でのコンテキスト別まとめ
+	DoneHasMore       bool                   // Done ビューで表示上限より古い完了済みが残っているか
+	DoneNextLimit     int                    // 「さらに表示」で指定する表示上限
+	Limit             int                    // URL で指定された表示上限（既定値なら 0）
 	ProjectStats      model.ProjectStats
 	ItemStatusFilter  string
 	Contexts          []model.Context
@@ -139,11 +140,15 @@ func (h *Handler) buildItemListData(view string, pID *int64, cID *int64, search 
 	var projectSections []model.ProjectSection
 	var projectStats model.ProjectStats
 	var doneSections []model.DoneSection
+	var contextSections []model.ContextSection
 
 	switch view {
 	case "next":
 		title = "Next Actions"
 		description = "今すぐ、または次に実行可能な具体的行動。"
+		if cID == nil && search == "" {
+			contextSections = groupItemsByContext(items, contexts)
+		}
 	case "scheduled":
 		title = "Scheduled"
 		description = "期日があるタスクおよび指定日待ちの行動を時系列で把握します。"
@@ -438,6 +443,7 @@ func (h *Handler) buildItemListData(view string, pID *int64, cID *int64, search 
 		ScheduledSections: scheduledSections,
 		ProjectSections:   projectSections,
 		DoneSections:      doneSections,
+		ContextSections:   contextSections,
 		DoneHasMore:       doneHasMore,
 		DoneNextLimit:     doneLimit(limit) + doneDefaultLimit,
 		Limit:             explicitLimit(limit),
@@ -481,6 +487,44 @@ func parseLimit(r *http.Request) int {
 		return 0
 	}
 	return n
+}
+
+// groupItemsByContext はアイテムをコンテキストの並び順（contexts の順）でまとめます。
+// コンテキストが複数あるアイテムは最初のもの（名前順）に入れ、カードが重複しないようにします。
+// コンテキストのないアイテムは最後の「コンテキストなし」にまとめます。各まとまり内の順序は items の順を保ちます。
+func groupItemsByContext(items []model.Item, contexts []model.Context) []model.ContextSection {
+	byID := make(map[int64][]model.Item)
+	var none []model.Item
+	for _, it := range items {
+		if len(it.Contexts) == 0 {
+			none = append(none, it)
+			continue
+		}
+		cid := it.Contexts[0].ID
+		byID[cid] = append(byID[cid], it)
+	}
+
+	var sections []model.ContextSection
+	for _, c := range contexts {
+		if group := byID[c.ID]; len(group) > 0 {
+			sections = append(sections, model.ContextSection{Key: fmt.Sprintf("ctx-%d", c.ID), Title: c.Name, ContextID: c.ID, Items: group})
+			delete(byID, c.ID)
+		}
+	}
+	// contexts に含まれないコンテキスト（取得の行き違いなど）も落とさない
+	for _, it := range items {
+		if len(it.Contexts) > 0 {
+			if group, ok := byID[it.Contexts[0].ID]; ok {
+				c := it.Contexts[0]
+				sections = append(sections, model.ContextSection{Key: fmt.Sprintf("ctx-%d", c.ID), Title: c.Name, ContextID: c.ID, Items: group})
+				delete(byID, c.ID)
+			}
+		}
+	}
+	if len(none) > 0 {
+		sections = append(sections, model.ContextSection{Key: "none", Title: "コンテキストなし", Items: none})
+	}
+	return sections
 }
 
 // groupDoneItems は完了日時の新しい順に並んだアイテムを、今日 / 昨日 / 今週 / 先週 / 月別に区切ります。

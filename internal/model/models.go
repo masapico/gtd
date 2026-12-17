@@ -426,6 +426,14 @@ type ScheduledSection struct {
 	Items      []Item `json:"items"`
 }
 
+// ContextSection は Next Actions の「すべて」表示で、コンテキストごとにまとめた区切りです
+type ContextSection struct {
+	Key       string // 開閉状態の保存に使うキー（"ctx-<id>" / "none"）
+	Title     string // コンテキスト名（なしは「コンテキストなし」）
+	ContextID int64  // 0 はコンテキストなし
+	Items     []Item
+}
+
 // DoneSection は Done ビューで完了日時ごと（今日 / 昨日 / 今週 / 先週 / 月別）にまとめた区切りです
 type DoneSection struct {
 	ID    string `json:"id"`    // 'today', 'yesterday', 'this_week', 'last_week', 'month-2026-10'

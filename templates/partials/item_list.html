@@ -713,6 +713,31 @@
       </div>
     {{end}}
   </div>
+{{else if and (eq .View "next") .ContextSections}}
+  <!-- Next Actions の「すべて」: コンテキスト別にまとめる（開閉状態は localStorage に保存） -->
+  <div class="items-list-container context-groups">
+    {{range .ContextSections}}
+      <details class="scheduled-section-group context-group" data-group-key="{{.Key}}" open>
+        <summary class="scheduled-section-header context-group-header" onclick="onContextGroupToggle(this.parentElement)">
+          <svg class="context-group-chevron" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
+          </svg>
+          <h2 class="scheduled-section-title">{{.Title}}</h2>
+          <span class="scheduled-badge">{{len .Items}}件</span>
+          {{if .ContextID}}
+            <a class="context-group-link" href="/?view=next&context_id={{.ContextID}}"
+               hx-get="/partials/items?view=next&context_id={{.ContextID}}" hx-target="#main-content-pane"
+               onclick="event.stopPropagation()" title="{{.Title}} だけを表示">絞り込む</a>
+          {{end}}
+        </summary>
+        <div class="scheduled-items-list">
+          {{range .Items}}
+            {{template "item_card" (dict "Item" . "View" $.View)}}
+          {{end}}
+        </div>
+      </details>
+    {{end}}
+  </div>
 {{else}}
   <!-- Normal Items List -->
   <div class="items-list-container">

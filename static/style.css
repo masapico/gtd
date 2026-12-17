@@ -4521,3 +4521,42 @@ a.btn-filled {
   justify-content: center;
   gap: 8px;
 }
+
+/* Next Actions のコンテキスト別まとめ */
+.context-group-header {
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.context-group-header::-webkit-details-marker {
+  display: none;
+}
+.context-group-chevron {
+  flex-shrink: 0;
+  color: var(--md-sys-color-on-surface-variant);
+  transition: transform 0.15s ease;
+}
+.context-group:not([open]) .context-group-chevron {
+  transform: rotate(-90deg);
+}
+.context-group-link {
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: var(--md-sys-color-primary);
+  text-decoration: none;
+}
+.context-group-link:hover {
+  text-decoration: underline;
+}
+.context-group-header .scheduled-section-title {
+  flex: 0 1 auto;
+}
+.context-group:not([open]) {
+  margin-bottom: 8px;
+}
+.context-group:not([open]) .context-group-header {
+  margin-bottom: 0;
+}
+.context-group-header .scheduled-badge {
+  margin-left: 0;
+}

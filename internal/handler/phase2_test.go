@@ -187,3 +187,51 @@ func mustProjectID(t *testing.T, h *Handler) int64 {
 	}
 	return projects[0].ID
 }
+
+func TestGroupItemsByContext(t *testing.T) {
+	pc := model.Context{ID: 1, Name: "#PC"}
+	call := model.Context{ID: 2, Name: "#電話"}
+	items := []model.Item{
+		{ID: 10, Contexts: []model.Context{call}},
+		{ID: 11},
+		{ID: 12, Contexts: []model.Context{pc, call}}, // 複数なら最初のコンテキストだけに入れる
+		{ID: 13, Contexts: []model.Context{call}},
+	}
+	got := groupItemsByContext(items, []model.Context{pc, call, {ID: 3, Name: "#空"}})
+
+	var summary []string
+	for _, sec := range got {
+		ids := make([]string, len(sec.Items))
+		for i, it := range sec.Items {
+			ids[i] = fmt.Sprint(it.ID)
+		}
+		summary = append(summary, sec.Key+":"+strings.Join(ids, ","))
+	}
+	want := "ctx-1:12 ctx-2:10,13 none:11"
+	if strings.Join(summary, " ") != want {
+		t.Fatalf("groups = %v, want %s", summary, want)
+	}
+}
+
+func TestNextViewGroupsByContextOnlyForAll(t *testing.T) {
+	h, mux, cleanup := setupTestServer(t)
+	defer cleanup()
+
+	pc, _ := db.FindOrCreateContext(h.DB, "#PC")
+	_, _ = db.CreateItem(h.DB, &model.Item{Title: "報告書", Status: "next", Contexts: []model.Context{*pc}})
+	_, _ = db.CreateItem(h.DB, &model.Item{Title: "散歩", Status: "next"})
+
+	body := getBody(t, mux, "/partials/items?view=next")
+	if !strings.Contains(body, fmt.Sprintf(`data-group-key="ctx-%d"`, pc.ID)) || !strings.Contains(body, `data-group-key="none"`) {
+		t.Fatalf("「すべて」はコンテキスト別にまとめる")
+	}
+	if strings.Index(body, "報告書") > strings.Index(body, "散歩") {
+		t.Errorf("コンテキストなしは最後にまとめる")
+	}
+
+	// コンテキストで絞り込んだときはまとめない
+	body = getBody(t, mux, fmt.Sprintf("/partials/items?view=next&context_id=%d", pc.ID))
+	if strings.Contains(body, "data-group-key") || !strings.Contains(body, "報告書") {
+		t.Errorf("絞り込み時は通常の一覧にする")
+	}
+}

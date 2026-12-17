@@ -285,7 +285,8 @@ function goToView(key) {
 
 function visibleItemCards() {
   return [...document.querySelectorAll('#main-content-pane .item-card')]
-    .filter(el => el.offsetParent !== null && !el.classList.contains('pending-delete'));
+    // 閉じた <details>（コンテキスト別まとめ）の中身は offsetParent が残るため、明示的に除く
+    .filter(el => el.offsetParent !== null && !el.classList.contains('pending-delete') && !el.closest('details:not([open])'));
 }
 
 function cardItemId(card) {
@@ -489,6 +490,42 @@ function onProcessViewSwapped(e) {
 }
 document.addEventListener('htmx:afterSwap', onProcessViewSwapped);
 document.addEventListener('htmx:after:swap', onProcessViewSwapped);
+
+// 2-2c. Next Actions のコンテキスト別まとめ: 閉じたまとまりを localStorage に覚えておく
+const CONTEXT_GROUPS_KEY = 'gtd_next_collapsed_groups';
+
+function collapsedContextGroups() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(CONTEXT_GROUPS_KEY) || '[]'));
+  } catch (e) {
+    return new Set();
+  }
+}
+
+// 見出しのクリック（キーボードの Enter / Space を含む）で呼ぶ。toggle イベントは再描画でも発火するため使わない。
+// クリック時点の open は切り替え前の値なので、切り替え後の状態として逆を保存する。
+function onContextGroupToggle(el) {
+  const key = el.dataset.groupKey;
+  if (!key) return;
+  const collapsed = collapsedContextGroups();
+  if (el.open) collapsed.add(key);
+  else collapsed.delete(key);
+  try {
+    localStorage.setItem(CONTEXT_GROUPS_KEY, JSON.stringify([...collapsed]));
+  } catch (e) {}
+}
+
+function applyContextGroupState() {
+  const groups = document.querySelectorAll('#main-content-pane details.context-group');
+  if (!groups.length) return;
+  const collapsed = collapsedContextGroups();
+  groups.forEach(el => {
+    el.open = !collapsed.has(el.dataset.groupKey);
+  });
+}
+document.addEventListener('htmx:afterSwap', applyContextGroupState);
+document.addEventListener('htmx:after:swap', applyContextGroupState);
+document.addEventListener('DOMContentLoaded', applyContextGroupState);
 
 // 2-3. プロジェクト内の並び替え（ドラッグ＆ドロップ / Alt+↑↓）
 // 並び替えは [data-reorder-project] を持つセクション内に限る（セクションをまたぐ移動はステータス変更で行う）
