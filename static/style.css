@@ -3282,13 +3282,15 @@ input[type="checkbox"]:focus-visible {
   grid-column: 1 / -1;
 }
 
-.form-group {
+/* モーダル（ランチャー・時計アラーム）内のフォーム。
+   詳細ペインの .form-group / .form-label を上書きしないようモーダル内に限定する */
+.modal-dialog .form-group {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.form-label {
+.modal-dialog .form-label {
   font-size: 0.78rem;
   font-weight: 500;
   color: var(--md-sys-color-on-surface-variant);
