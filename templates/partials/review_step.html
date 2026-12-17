@@ -1,218 +1,84 @@
-<div class="review-container" data-view="review">
-  <!-- Stepper Tabs -->
-  <div class="review-stepper">
-    <a class="step-tab {{if eq .Step 1}}active{{end}}" href="/?view=review&step=1" hx-get="/review/step/1" hx-target="#main-content-pane" style="cursor: pointer;">
-      <span>1. Get Clear</span>
-      <span id="step1-tab-badge" class="badge {{if gt .Counts.Inbox 0}}badge-alert{{end}}">{{.Counts.Inbox}}</span>
-    </a>
-    <a class="step-tab {{if eq .Step 2}}active{{end}}" href="/?view=review&step=2" hx-get="/review/step/2" hx-target="#main-content-pane" style="cursor: pointer;">
-      <span>2. Get Current</span>
-      {{if gt .Counts.StalledProjects 0}}
-        <span class="badge badge-alert">警告 {{.Counts.StalledProjects}}</span>
-      {{end}}
-    </a>
-    <a class="step-tab {{if eq .Step 3}}active{{end}}" href="/?view=review&step=3" hx-get="/review/step/3" hx-target="#main-content-pane" style="cursor: pointer;">
-      <span>3. Get Creative</span>
-    </a>
-  </div>
-
-  <!-- STEP 1: Get Clear -->
-  {{if eq .Step 1}}
-    <div style="margin-bottom: 20px;">
-      <h2 style="font-size: 1.3rem; font-weight: 700;">Step 1: Get Clear</h2>
-      <p style="font-size: 0.9rem; color: var(--md-sys-color-on-surface-variant); margin-top: 4px;">
-        Inboxに残っている未整理アイテムを1つずつ適切な場所へ振り分けます。頭の中を空にして、すべてゼロにしましょう。
-      </p>
-    </div>
-
-    <!-- Inbox Zero Message (shown when 0 items initially or after clearing all items) -->
-    <div id="step1-zero-state" class="review-card" style="text-align: center; padding: 40px 20px; background-color: var(--gtd-green-50); border-color: var(--gtd-green-200-2); {{if gt (len .InboxItems) 0}}display: none;{{end}}">
-      <svg viewBox="0 0 24 24" width="48" height="48" style="fill: var(--gtd-green-700); margin-bottom: 12px;">
-        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
-      </svg>
-      <h3 style="color: var(--gtd-green-900-3); font-size: 1.2rem; font-weight: 700;">Inbox Zero 達成！</h3>
-      <p style="color: var(--gtd-green-800); font-size: 0.9rem; margin-top: 6px;">未整理のアイテムはありません。次のステップへ進みましょう。</p>
-      <div style="margin-top: 20px;">
-        <button class="btn-small" style="padding: 10px 24px; font-size: 0.95rem; background-color: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font-weight: 600;" 
-                hx-get="/review/step/2" 
-                hx-target="#main-content-pane">
-          Step 2: プロジェクトの点検へ進む →
-        </button>
-      </div>
-    </div>
-
-    {{if gt (len .InboxItems) 0}}
-      <div id="step1-remaining-header" style="font-size: 0.85rem; color: var(--md-sys-color-outline); margin-bottom: 12px;">
-        残り <strong id="step1-remaining-count">{{len .InboxItems}}</strong> 件
-      </div>
-
-      <div id="step1-items-list">
-        {{range .InboxItems}}
-          <div class="review-card" id="review-card-{{.ID}}">
-            <div style="font-size: 1.05rem; font-weight: 600; margin-bottom: 6px;">{{.Title}}</div>
-            {{if .Body}}
-              <div style="font-size: 0.85rem; color: var(--md-sys-color-on-surface-variant); background: var(--md-sys-color-surface-container); padding: 8px 12px; border-radius: var(--md-shape-sm); margin-bottom: 12px; white-space: pre-wrap;">{{.Body}}</div>
-            {{end}}
-
-            <!-- Triage Actions -->
-            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-              <button class="btn-small" 
-                      hx-patch="/items/{{.ID}}/status" hx-vals='{"status": "next"}' 
-                      hx-target="#review-card-{{.ID}}" hx-swap="delete" 
-                      style="background-color: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); font-weight: 600;">
-                Next Action
-              </button>
-              <button class="btn-small" 
-                      hx-patch="/items/{{.ID}}/status" hx-vals='{"status": "waiting"}' 
-                      hx-target="#review-card-{{.ID}}" hx-swap="delete">
-                Waiting
-              </button>
-              <button class="btn-small" 
-                      hx-patch="/items/{{.ID}}/status" hx-vals='{"status": "someday"}' 
-                      hx-target="#review-card-{{.ID}}" hx-swap="delete">
-                Someday
-              </button>
-              <button class="btn-small" 
-                      hx-patch="/items/{{.ID}}/status" hx-vals='{"status": "reference"}' 
-                      hx-target="#review-card-{{.ID}}" hx-swap="delete">
-                Reference
-              </button>
-              <button class="btn-small" 
-                      hx-patch="/items/{{.ID}}/status" hx-vals='{"status": "done"}' 
-                      hx-target="#review-card-{{.ID}}" hx-swap="delete">
-                Done
-              </button>
-              <button class="btn-small" type="button"
-                      onclick="deleteItemWithUndo('{{.ID}}', this.dataset.title)" data-title="{{.Title}}"
-                      style="color: var(--md-sys-color-error);">
-                削除
-              </button>
-            </div>
-          </div>
-        {{end}}
+{{/*
+  週次レビュー（中央ペイン）: Get Clear → Get Current → Get Creative のウィザード
+  データ: handler.ReviewData。ステップごとの中身は review_clear.html / review_current.html /
+  review_project.html / review_creative.html に分けている。
+  自動再描画する部分（review_step_body）は、アイテム・プロジェクトの変更で part=body を取り直す。
+  入力欄（捕捉・目指す結果・Next Action の追加）は、再描画でフォーカスや入力を失わないよう、その外に置く。
+*/}}
+{{define "review_step.html"}}
+<div class="review-container" data-view="review" data-review-step="{{.Step}}" data-review-id="{{.Review.ID}}">
+  <!-- ステッパー: フェーズごとにステップのタブを並べる -->
+  <nav class="review-stepper" aria-label="週次レビューのステップ">
+    {{range .Phases}}
+      <div class="review-phase {{if .Active}}active{{end}}">
+        <div class="review-phase-label">{{.Label}}</div>
+        <div class="review-phase-steps">
+          {{range .Steps}}
+            <a class="step-tab {{if .Active}}active{{end}} {{if .Passed}}passed{{end}}"
+               href="/?view=review&step={{.Slug}}" hx-get="/review/step/{{.Slug}}" hx-target="#main-content-pane"
+               {{if .Active}}aria-current="step"{{end}}>
+              <span>{{.Label}}</span>
+              {{if .Badge}}<span class="badge {{if .BadgeAlert}}badge-alert{{end}}">{{.Badge}}</span>{{end}}
+            </a>
+          {{end}}
+        </div>
       </div>
     {{end}}
-  {{end}}
+  </nav>
 
-  <!-- STEP 2: Get Current -->
-  {{if eq .Step 2}}
-    <div style="margin-bottom: 20px;">
-      <h2 style="font-size: 1.3rem; font-weight: 700;">Step 2: Get Current</h2>
-      <p style="font-size: 0.9rem; color: var(--md-sys-color-on-surface-variant); margin-top: 4px;">
-        すべてのアクティブなプロジェクトに、次に取るべき具体的な行動（Next Action）が設定されているか点検します。0件のプロジェクトはここでNext Actionを追加するか保留に回します。
-      </p>
-    </div>
+  {{if eq .Step "inbox"}}
+    {{template "process_item.html" .Process}}
+  {{else}}
+    <header class="review-step-header">
+      <h2 class="review-step-title">{{.Title}}</h2>
+      <p class="review-step-desc">{{.Description}}</p>
+    </header>
 
-    <div id="step2-projects-list">
-      {{range .ActiveProjects}}
-        {{template "review_project_card.html" .}}
-      {{else}}
-        <div class="review-card" style="text-align: center; padding: 40px 20px;">
-          <h3 style="font-size: 1.1rem; font-weight: 600;">アクティブなプロジェクトはありません</h3>
-          <p style="font-size: 0.85rem; color: var(--md-sys-color-outline); margin-top: 4px;">新しいプロジェクトを作成するか、Step 3 へ進みましょう。</p>
-        </div>
-      {{end}}
-    </div>
+    {{if eq .Step "sweep"}}{{template "review_sweep" .}}
+    {{else if eq .Step "calendar"}}{{template "review_calendar" .}}
+    {{else if eq .Step "next"}}{{template "review_step_body" .}}
+    {{else if eq .Step "waiting"}}{{template "review_step_body" .}}
+    {{else if eq .Step "projects"}}{{template "review_projects" .}}
+    {{else if eq .Step "someday"}}{{template "review_someday" .}}
+    {{else if eq .Step "summary"}}{{template "review_summary" .}}
+    {{end}}
 
-    <div style="text-align: right; margin-top: 24px;">
-      <button class="btn-small" style="padding: 10px 24px; font-size: 0.95rem; background-color: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font-weight: 600;" 
-              hx-get="/review/step/3" 
-              hx-target="#main-content-pane">
-        Step 3: 保留項目の棚卸しへ進む →
-      </button>
-    </div>
-  {{end}}
-
-  <!-- STEP 3: Get Creative -->
-  {{if eq .Step 3}}
-    <div style="margin-bottom: 20px;">
-      <h2 style="font-size: 1.3rem; font-weight: 700;">Step 3: Get Creative</h2>
-      <p style="font-size: 0.9rem; color: var(--md-sys-color-on-surface-variant); margin-top: 4px;">
-        1週間以上見直されていない「連絡待ち」や「保留・アイデア」アイテムを確認し、今週やるべきものはNext Actionへ昇格させます。
-      </p>
-    </div>
-
-    <!-- Stale Items Zero State -->
-    <div id="step3-zero-state" class="review-card" style="text-align: center; padding: 40px 20px; {{if gt (len .StaleItems) 0}}display: none;{{end}}">
-      <svg viewBox="0 0 24 24" width="48" height="48" style="fill: var(--gtd-green-700); margin-bottom: 12px;">
-        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
-      </svg>
-      <h3 style="font-size: 1.2rem; font-weight: 700;">棚卸しが必要なアイテムはありません！</h3>
-      <p style="font-size: 0.9rem; color: var(--md-sys-color-on-surface-variant); margin-top: 6px;">Waiting / Someday はすべて最新状態に保たれています。</p>
-      <div style="margin-top: 24px;">
-        <button class="btn-small" style="padding: 12px 28px; font-size: 1rem; background-color: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font-weight: 600;" 
-                hx-get="/partials/items?view=next" 
-                hx-target="#main-content-pane">
-          週次レビュー完了！ Next Actions を開く
-        </button>
-      </div>
-    </div>
-
-    {{if gt (len .StaleItems) 0}}
-      <div id="step3-remaining-header" style="font-size: 0.85rem; color: var(--md-sys-color-outline); margin-bottom: 12px;">
-        棚卸し対象: <strong id="step3-remaining-count">{{len .StaleItems}}</strong> 件
-      </div>
-
-      <div id="step3-items-list">
-        {{range .StaleItems}}
-          <div class="review-card" id="stale-card-{{.ID}}">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
-              <div>
-                <span class="meta-tag {{if eq .Status "waiting"}}tag-repeat{{else}}tag-project{{end}}" style="margin-bottom: 4px;">
-                  {{.StatusLabel}}
-                </span>
-                <div style="font-size: 1.05rem; font-weight: 600;">{{.Title}}</div>
-                {{if .ProjectName}}
-                  <div style="font-size: 0.8rem; color: var(--md-sys-color-outline); margin-top: 2px; display: inline-flex; align-items: center; gap: 4px;">
-                    <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
-                      <path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/>
-                    </svg>
-                    <span>{{.ProjectName}}</span>
-                  </div>
-                {{end}}
-                {{if .Body}}
-                  <div style="font-size: 0.85rem; margin-top: 6px; color: var(--md-sys-color-on-surface-variant); white-space: pre-wrap;">{{.Body}}</div>
-                {{end}}
-              </div>
-
-              <!-- Triage Actions -->
-              <div style="display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap;">
-                <button class="btn-small" 
-                        hx-patch="/items/{{.ID}}/status" hx-vals='{"status": "next"}' 
-                        hx-target="#stale-card-{{.ID}}" hx-swap="delete" 
-                        style="background-color: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); font-weight: 600;">
-                  今週やる (Next)
-                </button>
-                <button class="btn-small" 
-                        hx-post="/review/items/{{.ID}}/reviewed" 
-                        hx-target="#stale-card-{{.ID}}" hx-swap="delete" 
-                        title="引き続き待機または保留として点検日を更新">
-                  引き続き保留
-                </button>
-                <button class="btn-small" 
-                        hx-patch="/items/{{.ID}}/status" hx-vals='{"status": "done"}' 
-                        hx-target="#stale-card-{{.ID}}" hx-swap="delete">
-                  完了
-                </button>
-                <button class="btn-small" type="button"
-                        onclick="deleteItemWithUndo('{{.ID}}', this.dataset.title)" data-title="{{.Title}}"
-                        style="color: var(--md-sys-color-error);">
-                  削除
-                </button>
-              </div>
-            </div>
-          </div>
+    {{if ne .Step "summary"}}
+      <footer class="review-step-footer">
+        {{with .Prev}}
+          <a class="btn-small" href="/?view=review&step={{.Slug}}" hx-get="/review/step/{{.Slug}}" hx-target="#main-content-pane">← {{.Label}}</a>
+        {{else}}<span></span>{{end}}
+        {{with .Next}}
+          <a class="btn-filled" href="/?view=review&step={{.Slug}}" hx-get="/review/step/{{.Slug}}" hx-target="#main-content-pane">次へ: {{.Label}} →</a>
         {{end}}
-      </div>
-
-      <div style="text-align: right; margin-top: 24px;">
-        <button class="btn-small" style="padding: 12px 28px; font-size: 1rem; background-color: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font-weight: 600;" 
-                hx-get="/partials/items?view=next" 
-                hx-target="#main-content-pane">
-          週次レビュー完了！ Next Actions を開く
-        </button>
-      </div>
+      </footer>
     {{end}}
   {{end}}
 </div>
+{{end}}
 
+{{/* ステップ内で自動再描画する部分。中身はステップごとの *_body テンプレート */}}
+{{define "review_step_body"}}
+<div id="review-step-body" class="review-step-body"
+     hx-get="{{.PartURL "body"}}"
+     hx-trigger="itemChanged from:document, projectChanged from:document"
+     hx-swap="outerHTML">
+  {{if eq .Step "sweep"}}{{template "review_sweep_body" .}}
+  {{else if eq .Step "calendar"}}{{template "review_calendar_body" .}}
+  {{else if eq .Step "next"}}{{template "review_next_body" .}}
+  {{else if eq .Step "waiting"}}{{template "review_waiting_body" .}}
+  {{else if eq .Step "projects"}}{{template "review_project_body" .}}
+  {{else if eq .Step "someday"}}{{template "review_someday_body" .}}
+  {{end}}
+</div>
+{{end}}
+
+{{/* 捕捉用の入力欄（Smart Add で POST /items。登録後もフォーカスを保つ） */}}
+{{define "review_capture"}}
+<form class="review-capture-form" hx-post="/items" hx-swap="none" autocomplete="off">
+  {{with .Status}}<input type="hidden" name="status" value="{{.}}">{{end}}
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+  <input class="review-capture-input" name="title" placeholder="{{.Placeholder}}" required {{if .Autofocus}}autofocus{{end}}>
+  <button class="btn-small" type="submit">{{.Button}}</button>
+</form>
+{{end}}

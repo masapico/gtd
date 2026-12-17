@@ -1,0 +1,129 @@
+{{/*
+  週次レビュー Get Current: 予定 / Next Actions / Waiting For
+  （プロジェクト点検は review_project.html）
+*/}}
+
+{{define "review_calendar"}}
+<div class="review-prompts">
+  <p>この 1 週間で、片付いていない残務や、決めずに終わったことはありませんか？</p>
+  <p>これからの予定に向けて、準備・連絡・手配しておくことはありませんか？</p>
+</div>
+{{template "review_capture" (dict "Placeholder" "思いついたことを入力して Enter（Inbox に入ります）" "Button" "Inbox へ")}}
+{{template "review_step_body" .}}
+{{end}}
+
+{{define "review_calendar_body"}}
+<section class="review-section">
+  <h3 class="review-section-title">
+    期限切れ
+    <span class="badge {{if .Overdue}}badge-alert{{end}}">{{len .Overdue}}</span>
+  </h3>
+  {{range .Overdue}}
+    {{template "item_card" (dict "Item" . "View" "scheduled")}}
+  {{else}}
+    <p class="review-muted">期限切れはありません。</p>
+  {{end}}
+</section>
+
+<section class="review-section">
+  <h3 class="review-section-title">
+    今後 2 週間の期限・開始予定
+    <span class="badge">{{len .Upcoming}}</span>
+  </h3>
+  {{range .Upcoming}}
+    {{template "item_card" (dict "Item" . "View" "scheduled")}}
+  {{else}}
+    <p class="review-muted">今後 2 週間に期限・開始予定のものはありません。</p>
+  {{end}}
+  {{if .LaterCount}}
+    <p class="review-muted">
+      それより先の予定が {{.LaterCount}} 件あります。
+      <a href="/?view=scheduled" hx-get="/partials/items?view=scheduled" hx-target="#main-content-pane">期限・予定ビューで見る</a>
+    </p>
+  {{end}}
+</section>
+
+<section class="review-section">
+  <h3 class="review-section-title">
+    この 1 週間に完了したこと
+    <span class="badge">{{len .RecentDone}}</span>
+  </h3>
+  {{if .RecentDone}}
+    <ul class="review-done-list">
+      {{range .RecentDone}}
+        <li class="review-done-row" hx-get="/items/{{.ID}}/detail" hx-target="#item-detail-pane" hx-swap="innerHTML" onclick="openDetailPane({{.ID}})">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+          <span class="review-done-title">{{.Title}}</span>
+          {{if .ProjectName}}<span class="meta-tag tag-project">{{.ProjectName}}</span>{{end}}
+          <span class="review-done-date">{{with .CompletedAt}}{{.Local.Format "1/2"}}{{end}}</span>
+        </li>
+      {{end}}
+    </ul>
+  {{else}}
+    <p class="review-muted">この 1 週間に完了したものはありません。</p>
+  {{end}}
+</section>
+{{end}}
+
+{{define "review_next_body"}}
+<p class="review-summary-line">
+  Next Actions <strong>{{.NextCount}}</strong> 件
+  {{if .StaleCount}}<span class="review-stale-note">（{{.StaleCount}} 件は追加から 30 日以上たっています）</span>{{end}}
+</p>
+{{if .ContextSections}}
+  <div class="items-list-container context-groups">
+    {{range .ContextSections}}
+      <details class="scheduled-section-group context-group" data-group-key="{{.Key}}" open>
+        <summary class="scheduled-section-header context-group-header" onclick="onContextGroupToggle(this.parentElement)">
+          <svg class="context-group-chevron" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
+          </svg>
+          <h2 class="scheduled-section-title">{{.Title}}</h2>
+          <span class="scheduled-badge">{{len .Items}}件</span>
+        </summary>
+        <div class="scheduled-items-list">
+          {{range .Items}}
+            {{template "item_card" (dict "Item" . "View" "next" "ShowAge" true)}}
+          {{end}}
+        </div>
+      </details>
+    {{end}}
+  </div>
+  <p class="review-hint">カードを選んで <kbd>x</kbd> で完了、<kbd>4</kbd> で Someday、クリックで詳細を編集できます。</p>
+{{else}}
+  <p class="review-muted">実行できる Next Action はありません。プロジェクト点検で次の行動を決めましょう。</p>
+{{end}}
+{{end}}
+
+{{define "review_waiting_body"}}
+{{if or .WaitingPending .WaitingReviewed}}
+  <p class="review-summary-line">
+    未確認 <strong>{{len .WaitingPending}}</strong> 件 / 確認済み {{len .WaitingReviewed}} 件
+  </p>
+{{end}}
+{{range .WaitingPending}}
+  <div class="review-item-row">
+    {{template "item_card" (dict "Item" . "View" "waiting")}}
+    <div class="review-row-actions">
+      <button type="button" class="btn-small primary" hx-post="/review/items/{{.ID}}/follow-up" hx-swap="none"
+              title="催促・確認する Next Action を作り、このアイテムは待ち続けます">催促する</button>
+      <button type="button" class="btn-small" hx-patch="/items/{{.ID}}/status" hx-vals='{"status": "done"}' hx-swap="none">受け取った（完了）</button>
+      <button type="button" class="btn-small" hx-post="/review/items/{{.ID}}/reviewed" hx-swap="none">引き続き待つ</button>
+    </div>
+  </div>
+{{else}}
+  {{if .WaitingReviewed}}
+    <p class="review-done-note">すべての Waiting For を確認しました。</p>
+  {{else}}
+    <p class="review-muted">待っているものはありません。</p>
+  {{end}}
+{{end}}
+{{if .WaitingReviewed}}
+  <details class="review-reviewed-group">
+    <summary>確認済み（{{len .WaitingReviewed}}）</summary>
+    {{range .WaitingReviewed}}
+      {{template "item_card" (dict "Item" . "View" "waiting")}}
+    {{end}}
+  </details>
+{{end}}
+{{end}}

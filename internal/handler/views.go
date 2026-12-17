@@ -576,7 +576,11 @@ func (h *Handler) ServeIndex(w http.ResponseWriter, r *http.Request) {
 
 	// 週次レビューを URL から直接開く（リロード・「戻る」での復元用）
 	if view == "review" {
-		review := h.buildReviewData(r.URL.Query().Get("step"))
+		review, err := h.buildReviewData(r, r.URL.Query().Get("step"))
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
 		h.Render(w, "layout.html", IndexData{
 			Sidebar: h.buildSidebarData(view, 0),
 			Review:  &review,

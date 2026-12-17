@@ -115,6 +115,36 @@ CREATE TABLE attachments (
 
 );
 
+\-- 6\. 週次レビューの実施記録（前回の実施日・完了サマリー・レビュー中の点検済み判定に使う）
+
+CREATE TABLE reviews (
+
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+    started\_at DATETIME NOT NULL DEFAULT CURRENT\_TIMESTAMP,
+
+    completed\_at DATETIME,               \-- 完了として記録した日時（未完了は NULL）
+
+    inbox\_at\_start INTEGER NOT NULL DEFAULT 0 \-- 開始時点の Inbox 件数
+
+);
+
+\-- 7\. トリガーリスト（週次レビューの「洗い出し」で頭の中を空にするための問いかけ。編集可）
+
+CREATE TABLE trigger\_prompts (
+
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+    category TEXT NOT NULL DEFAULT '',   \-- '仕事', '個人' など
+
+    text TEXT NOT NULL,
+
+    sort\_order INTEGER NOT NULL DEFAULT 0
+
+);
+
+\-- 既定の項目はテーブルを新しく作ったときだけ入れる（ユーザーが消した項目は戻さない）
+
 ---
 
 ## 3\. 画面レイアウト（1画面完結・3ペイン構成）
@@ -162,40 +192,41 @@ CREATE TABLE attachments (
 
 ---
 
-## 4\. 週次レビュー機能（3ステップ・ウィザード）
+## 4\. 週次レビュー機能（Get Clear → Get Current → Get Creative のウィザード）
 
-GTDの要である週次レビューを迷わず完了させるための専用フロー。
+GTDの要である週次レビューを、手順どおりに進めれば「システムが全部最新で信頼できる」状態になるよう導く専用フロー。3 つのフェーズを 8 つのステップに分け、中央ペインに 1 ステップずつ表示する。
 
-### Step 1: Get Clear（Inboxを空にする）
+### 共通仕様
 
-- **抽出条件**: `SELECT * FROM items WHERE status = 'inbox' ORDER BY created_at ASC`  
-- **アクション**: 1件ずつ（またはリストで）表示し、その場で `Next Action` / `Waiting` / `Someday` / `Reference` / `Done` / `Delete` のいずれかに振り分ける。残り0件になったらStep 2へ進む。
+- URL: `GET /review/step/{slug}`、画面 URL は `/?view=review&step={slug}`（プロジェクト点検は `&project={id}`、Someday の全件表示は `&all=1`）。旧 URL の `step=1/2/3` は `sweep` / `projects` / `someday` に読み替える。
+- ステッパー: フェーズの見出しの下にステップのタブを並べ、Inbox 件数・期限切れ・Waiting 件数・停滞プロジェクト数をバッジで出す。各ステップの下部に「前へ / 次へ」。
+- レビューの記録（`reviews`）: どのステップを開いても `GetOrStartReview` で表示中のレビューを取り、なければ始める。開始から 48 時間以内の未完了のものは再開し、完了から 6 時間以内のものはそのまま表示する（完了直後に見返しても新しいレビューが始まらない）。「レビュー中に点検済み」は `last_reviewed_at >= reviews.started_at` で判定する。
+- 自動再描画: 各ステップの一覧部分（`#review-step-body`）は `itemChanged` / `projectChanged` で `?part=body` を取り直す。捕捉の入力欄や「目指す結果」の入力欄は、入力やフォーカスを失わないよう再描画の外に置く。
+- サイドバー: 「Weekly Review」の下に「前回: N日前」（7 日超・未実施は強調）、レビュー中は「レビュー中」。
 
-### Step 2: Get Current（止まっているプロジェクトの点検）
+### Get Clear
 
-- **抽出条件**: `status = 'active'` の全プロジェクトを取得し、特に\*\*「紐づく `status = 'next'` のアイテムが0件のプロジェクト」\*\*を最上部に警告表示する。  
-    
-  SELECT p.\*, COUNT(i.id) AS next\_action\_count  
-    
-  FROM projects p  
-    
-  LEFT JOIN items i ON p.id \= i.project\_id AND i.status \= 'next'  
-    
-  WHERE p.status \= 'active'  
-    
-  GROUP BY p.id  
-    
-  ORDER BY next\_action\_count ASC, p.id ASC;  
-    
-- **アクション**: `next_action_count = 0` のプロジェクトに対し、その場で「次にやる具体的な行動（Item）」を1つ追加するか、プロジェクト自体を `done` / `someday` に変更する。確認したプロジェクトは `last_reviewed_at` を現在日時に更新する。
+1. **洗い出し（`sweep`）**: トリガーリスト（`trigger_prompts`）をカテゴリ別のチェックリストで表示し、上部の入力欄から Smart Add で Inbox に捕捉する。チェック状態はレビュー ID ごとに localStorage に保存する。横に「このレビューで捕捉」したもの（レビュー開始以降に作成したアイテム）を表示。「リストを編集」で追加・文言変更・削除・並び替え（カテゴリ内）ができる（`/review/triggers`）。
+2. **Inbox（`inbox`）**: Inbox 処理モード（`process_item.html`）をレビューの中で描画する（`ProcessData.InReview`）。取り直しは `GET /views/process?review=1` でレビュー画面ごと返す。Inbox Zero になったら次のステップへ促す。
 
-### Step 3: Get Creative（Waiting / Somedayの棚卸し）
+### Get Current
 
-- **抽出条件**: `status IN ('waiting', 'someday')` のうち、`last_reviewed_at`（未設定なら `updated_at`）が7日以上前のアイテム。  
-- **アクション**:  
-  - 「今週やる」→ `status = 'next'` に変更  
-  - 「引き続き待つ/保留」→ `last_reviewed_at = CURRENT_TIMESTAMP` に更新してリストから消す  
-  - 「もう不要」→ 削除または `done`
+3. **予定（`calendar`）**: 期限切れ、今日から 14 日以内の期限・開始予定、この 1 週間に完了したものを表示し、やり残しや準備を捕捉する。
+4. **Next Actions（`next`）**: 実行可能な Next Action をコンテキスト別に表示する。追加から 30 日を超えたものには「N日前から」を付けて見直しを促す。カードの操作・キーボード操作は通常の一覧と同じ。
+5. **Waiting For（`waiting`）**: 待っている期間が長い順。「催促する」は `{相手}に「{タイトル}」を確認する` という Next Action を同じプロジェクト・コンテキストで作り、待っているアイテムは点検済みにする（`POST /review/items/{id}/follow-up`）。ほかに「受け取った（完了）」「引き続き待つ」。確認済みは下にまとめる。
+6. **プロジェクト（`projects`）**: アクティブなプロジェクトを 1 件ずつ点検する。
+   - 順番: 停滞（実行可能な Next も Waiting もない）→ 相手待ちのみ → その他（各区分は名前順）。指定がなければ最初の未点検のものを開く。上部に進捗バーと目次（点検済みに印）。
+   - 中身: 目指す結果（`projects.description`、自動保存）、次にやること / 待っているもの / 後続のステップ（順次プロジェクト）/ 開始日待ち / いつか / 最近の完了（14 日以内・5 件まで）/ 資料の件数。
+   - 追加欄: Smart Add の `#コンテキスト` `~開始日` `^期日` を解釈して Next Action を追加する（`@` と `+` は解釈しない）。
+   - 操作: 「点検完了 → 次へ」（`n`。停滞中は 1 回目で追加欄へ促し、2 回目で点検済みにする）、Someday へ、プロジェクト完了（Undo 付き）。`[` / `]` で前後のプロジェクト、`a` で追加欄へ。
+
+### Get Creative
+
+7. **Someday（`someday`）**: 7 日以上見直していない Someday のアイテムとプロジェクト（「すべて表示」で全件）。アイテムは「今週やる / プロジェクト化 / 引き続き保留 / 削除」、プロジェクトは「再開する / 引き続き保留」。上部の入力欄で新しいアイデアを Someday に登録する。
+
+### 完了
+
+8. **サマリー（`summary`）**: 前回のレビュー以降（初回は 7 日以内）の完了数、Inbox の開始時と今の件数、レビュー中に追加したアイテム（うち Next Action）、点検したプロジェクト数、見直した Waiting / Someday の件数を表示する。残っている Inbox・未点検のプロジェクト・停滞プロジェクトがあればリンク付きで知らせる。「レビューを完了として記録する」で `reviews.completed_at` を記録し、完了後は「新しいレビューを始める」（`POST /review/restart`）を出す。
 
 ---
 

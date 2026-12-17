@@ -1,0 +1,166 @@
+{{/*
+  週次レビュー Get Current: プロジェクトを 1 件ずつ点検する
+  - 目次（review_project_toc）と中身（review_project_body）はアイテム・プロジェクトの変更で自動再描画する
+  - 目指す結果の入力欄と Next Action の追加欄は、入力を失わないよう再描画の外に置く
+  - キー: n = 点検完了して次へ / [ ] = 前・次のプロジェクト / a = 追加欄へ（app.js の data-review-key）
+*/}}
+{{define "review_projects"}}
+{{if .Projects}}
+  {{template "review_project_toc" .}}
+
+  {{with .ProjectDetail}}
+    {{$p := .Project}}
+    <article class="review-project" data-project-id="{{$p.ID}}">
+      <div class="review-project-head">
+        <span class="review-project-counter">{{$.ProjectIndex}} / {{len $.Projects}}</span>
+        <h3 class="review-project-name">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
+          <a href="/?project_id={{$p.ID}}" hx-get="/partials/items?project_id={{$p.ID}}" hx-target="#main-content-pane" title="プロジェクトを開く">{{$p.Name}}</a>
+        </h3>
+        {{if $p.IsSequential}}<span class="meta-tag" title="上から順に 1 つずつ進めるプロジェクト">順次</span>{{end}}
+        {{if $.CurrentReviewed}}<span class="review-reviewed-chip">点検済み</span>{{end}}
+      </div>
+
+      <!-- 目指す結果（プロジェクトの説明）: 入力で自動保存 -->
+      <form class="review-outcome" hx-put="/projects/{{$p.ID}}" hx-trigger="change, input delay:800ms" hx-swap="none">
+        <input type="hidden" name="name" value="{{$p.Name}}">
+        <label class="review-outcome-label" for="review-outcome-{{$p.ID}}">目指す結果</label>
+        <textarea id="review-outcome-{{$p.ID}}" class="form-textarea review-outcome-input" name="description" rows="2"
+                  placeholder="完了したら、どうなっていればよいですか？（例: 新しい経費精算システムで全員が申請できている）">{{$p.Description}}</textarea>
+      </form>
+
+      {{template "review_step_body" $}}
+
+      <!-- Next Action の追加（Smart Add の #コンテキスト ~開始日 ^期日 を解釈） -->
+      <form class="review-capture-form review-project-add" hx-post="/review/projects/{{$p.ID}}/items" hx-swap="none" autocomplete="off">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+        <input class="review-capture-input" name="title" data-review-key="a" required
+               placeholder="次の物理的な行動は？（#コンテキスト ~開始日 ^期日）">
+        <button class="btn-small" type="submit">Next Action を追加</button>
+      </form>
+
+      <div class="review-project-actions">
+        <button type="button" class="btn-filled" data-review-key="n" onclick="reviewProjectDone(this, {{$p.ID}})"
+                title="点検済みにして、次の未点検のプロジェクトへ (n)">点検完了 → 次へ <kbd>n</kbd></button>
+        <button type="button" class="btn-small" data-name="{{$p.Name}}" onclick="reviewProjectStatus({{$p.ID}}, 'someday', 'active', this.dataset.name)"
+                title="今は進めないプロジェクトを Someday へ">Someday へ</button>
+        <button type="button" class="btn-small" data-name="{{$p.Name}}" onclick="reviewProjectStatus({{$p.ID}}, 'done', 'active', this.dataset.name)">プロジェクト完了</button>
+        <span class="review-project-nav">
+          {{if $.PrevProjectID}}
+            <a class="btn-small" data-review-key="[" href="/?view=review&step=projects&project={{$.PrevProjectID}}"
+               hx-get="/review/step/projects?project={{$.PrevProjectID}}" hx-target="#main-content-pane" title="前のプロジェクト ([)">← 前</a>
+          {{end}}
+          {{if $.NextProjectID}}
+            <a class="btn-small" data-review-key="]" href="/?view=review&step=projects&project={{$.NextProjectID}}"
+               hx-get="/review/step/projects?project={{$.NextProjectID}}" hx-target="#main-content-pane" title="点検せずに次のプロジェクトへ (])">次 →</a>
+          {{end}}
+        </span>
+      </div>
+    </article>
+  {{else}}
+    <div class="review-complete-card">
+      <svg viewBox="0 0 24 24" width="40" height="40" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+      <h3>すべてのプロジェクトを点検しました</h3>
+      <p>目次から選ぶと、もう一度中身を確認できます。</p>
+    </div>
+  {{end}}
+{{else}}
+  <div class="review-complete-card neutral">
+    <h3>進行中のプロジェクトはありません</h3>
+    <p>2 つ以上の行動が必要なことは、プロジェクトにしておくと次の行動を見失いません。</p>
+  </div>
+{{end}}
+{{end}}
+
+{{/* 目次と進捗（自動再描画） */}}
+{{define "review_project_toc"}}
+<div id="review-project-toc" class="review-project-toc"
+     hx-get="{{.PartURL "toc"}}" hx-trigger="itemChanged from:document, projectChanged from:document" hx-swap="outerHTML">
+  <div class="review-progress">
+    <span>点検済み <strong>{{.ProjectsReviewed}}</strong> / {{len .Projects}}</span>
+    <div class="review-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{len .Projects}}" aria-valuenow="{{.ProjectsReviewed}}">
+      <div class="review-progress-fill" style="width: {{.ProjectsReviewedPercent}}%"></div>
+    </div>
+  </div>
+  <div class="review-toc-chips">
+    {{$current := .CurrentProjectID}}
+    {{range .Projects}}
+      <a class="review-toc-chip {{if eq .ID $current}}active{{end}} {{if .Reviewed}}reviewed{{end}} {{if .IsStalled}}stalled{{else if .IsWaitingOnly}}waiting{{end}}"
+         href="/?view=review&step=projects&project={{.ID}}" hx-get="/review/step/projects?project={{.ID}}" hx-target="#main-content-pane"
+         title="{{.Name}}{{if .IsStalled}}（次の行動なし）{{else if .IsWaitingOnly}}（相手待ちのみ）{{end}}{{if .Reviewed}} · 点検済み{{end}}">
+        {{if .Reviewed}}
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+        {{else}}
+          <span class="review-toc-dot" aria-hidden="true"></span>
+        {{end}}
+        <span class="review-toc-name">{{.Name}}</span>
+      </a>
+    {{end}}
+  </div>
+</div>
+{{end}}
+
+{{/* プロジェクトの中身（自動再描画） */}}
+{{define "review_project_body"}}
+{{with .ProjectDetail}}
+  {{$p := .Project}}
+  {{if $p.IsStalled}}
+    <div class="review-callout stalled" data-project-stalled>
+      <strong>次の行動がありません。</strong>
+      下の入力欄に、次の物理的な行動を 1 つ追加しましょう。今は進めないなら Someday へ、終わっているなら完了にします。
+    </div>
+  {{else if $p.IsWaitingOnly}}
+    <div class="review-callout waiting">
+      <strong>今は相手待ちです。</strong>
+      待っている間に、自分で進められる行動がないか考えてみましょう。
+    </div>
+  {{end}}
+
+  {{template "review_project_group" (dict "Title" "Inbox（未整理）" "Items" .Inbox "View" "inbox")}}
+  {{template "review_project_group" (dict "Title" "次にやること" "Items" .Available "View" "next" "Sequential" $p.IsSequential "Empty" "実行できる Next Action はありません。")}}
+  {{template "review_project_group" (dict "Title" "待っているもの" "Items" .Waiting "View" "waiting" "Sequential" $p.IsSequential)}}
+  {{template "review_project_group" (dict "Title" "後続のステップ" "Items" .Blocked "View" "next" "Sequential" true)}}
+  {{template "review_project_group" (dict "Title" "開始日待ち" "Items" .Deferred "View" "next" "Sequential" $p.IsSequential)}}
+  {{template "review_project_group" (dict "Title" "いつか" "Items" .Someday "View" "someday")}}
+
+  <section class="review-project-group">
+    <h4 class="review-project-group-title">最近の完了 <span class="review-muted">（14 日以内）</span></h4>
+    {{if .RecentDone}}
+      <ul class="review-done-list">
+        {{range .RecentDone}}
+          <li class="review-done-row" hx-get="/items/{{.ID}}/detail" hx-target="#item-detail-pane" hx-swap="innerHTML" onclick="openDetailPane({{.ID}})">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+            <span class="review-done-title">{{.Title}}</span>
+            <span class="review-done-date">{{with .CompletedAt}}{{.Local.Format "1/2"}}{{end}}</span>
+          </li>
+        {{end}}
+      </ul>
+      {{if .RecentDoneMore}}<p class="review-muted">ほかに {{.RecentDoneMore}} 件</p>{{end}}
+    {{else}}
+      <p class="review-muted">最近完了したものはありません。</p>
+    {{end}}
+  </section>
+
+  {{if .ReferenceCount}}
+    <p class="review-muted review-project-reference">
+      資料 {{.ReferenceCount}} 件 —
+      <a href="/?project_id={{$p.ID}}" hx-get="/partials/items?project_id={{$p.ID}}" hx-target="#main-content-pane">プロジェクトを開いて見る</a>
+    </p>
+  {{end}}
+{{end}}
+{{end}}
+
+{{/* 区分 1 つ分（中身がなく Empty もなければ何も出さない） */}}
+{{define "review_project_group"}}
+{{if or .Items .Empty}}
+  <section class="review-project-group">
+    <h4 class="review-project-group-title">{{.Title}} {{if .Items}}<span class="badge">{{len .Items}}</span>{{end}}</h4>
+    {{$view := .View}}{{$seq := .Sequential}}
+    {{range .Items}}
+      {{template "item_card" (dict "Item" . "View" $view "InProject" true "Sequential" $seq)}}
+    {{else}}
+      <p class="review-muted">{{.Empty}}</p>
+    {{end}}
+  </section>
+{{end}}
+{{end}}

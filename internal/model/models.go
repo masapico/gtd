@@ -415,6 +415,16 @@ type SidebarCounts struct {
 	StalledProjects       int
 	DoneProjects          int
 	SomedayProjects       int
+	LastReviewDays        int  // 前回のレビュー完了からの日数（未実施なら -1）
+	ReviewInProgress      bool // 未完了のレビューがあるか（開始から 48 時間以内）
+}
+
+// ReviewOverdueDays はこの日数を超えてレビューしていなければ、サイドバーで強調します
+const ReviewOverdueDays = 7
+
+// IsReviewOverdue は前回のレビューから時間が空きすぎているか（未実施を含む）を返します
+func (c SidebarCounts) IsReviewOverdue() bool {
+	return c.LastReviewDays < 0 || c.LastReviewDays > ReviewOverdueDays
 }
 
 // ScheduledSection は期限・予定ビューでアイテムを時間枠別にグループ表示するための構造体です

@@ -150,6 +150,16 @@ func GetSidebarCounts(db *sql.DB) (model.SidebarCounts, error) {
 		  AND (SELECT COUNT(*) FROM items i WHERE i.project_id = p.id AND i.status = 'waiting') = 0
 	`).Scan(&counts.StalledProjects)
 
+	// 週次レビュー: 前回の完了からの日数と、進行中のレビューの有無
+	counts.LastReviewDays = -1
+	now := time.Now()
+	if last, err := GetLastCompletedReview(db); err == nil && last != nil {
+		counts.LastReviewDays = model.DaysSince(last.CompletedAt, now)
+	}
+	if cur, err := GetCurrentReview(db, now); err == nil && cur != nil && !cur.IsCompleted() {
+		counts.ReviewInProgress = true
+	}
+
 	return counts, nil
 }
 

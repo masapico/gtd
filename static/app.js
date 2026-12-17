@@ -266,7 +266,7 @@ function rememberSelectionHandoff(cards, index) {
 const GOTO_VIEWS = {
   i: '/?view=inbox', n: '/?view=next', s: '/?view=scheduled', w: '/?view=waiting',
   m: '/?view=someday', f: '/?view=reference', d: '/?view=done',
-  r: '/?view=review&step=1', p: '/?view=projects',
+  r: '/?view=review', p: '/?view=projects',
 };
 const GOTO_PREFIX_MS = 1500;
 let gotoPrefixAt = 0;
@@ -344,6 +344,7 @@ function handleListShortcut(key) {
     return true;
   }
 
+  if (handleReviewShortcut(key)) return true;
   if (processView()) return handleProcessShortcut(key);
 
   const cards = visibleItemCards();
@@ -400,6 +401,7 @@ function loadProcessView(extraSkip) {
   const params = new URLSearchParams();
   if (skip.size) params.set('skip', [...skip].join(','));
   if (pendingDeletes.size) params.set('exclude', [...pendingDeletes.keys()].join(','));
+  if (view?.dataset.review) params.set('review', '1'); // 週次レビューの「Inbox」ステップとして取り直す
   const qs = params.size ? `?${params}` : '';
   htmx.ajax('GET', `/views/process${qs}`, { target: '#main-content-pane' });
 }
@@ -1003,8 +1005,11 @@ const STATUS_LABELS = {
 // サーバーの変更後に関連ペイン（リスト・サイドバー・詳細・レビュー）を再描画させる
 function refreshAfterUndo() {
   htmx.trigger(document.body, 'itemDetailRefresh');
-  if (processView()) loadProcessView();
-  // 週次レビュー画面のカードは自動再描画されないため、表示中のステップを再取得
+  if (processView()) {
+    loadProcessView();
+    return;
+  }
+  // 週次レビューの目次・ステッパーの件数も合わせるため、表示中のステップを取り直す
   const activeStep = document.querySelector('.review-container .step-tab.active');
   if (activeStep) {
     htmx.ajax('GET', activeStep.getAttribute('hx-get'), { target: '#main-content-pane' });
@@ -1060,7 +1065,8 @@ document.addEventListener('itemStatusChanged', (e) => {
 // （なければ資料として残した元のアイテム）を出す。どちらもなければ詳細ペインを閉じる
 document.addEventListener('itemPromoted', (e) => {
   const d = e.detail || {};
-  if (!d.projectId || processView()) return; // 処理モードでは次の 1 件へ進む（processPromote が再取得する）
+  // 処理モードでは次の 1 件へ進む（processPromote が再取得する）。週次レビュー中はその場にとどまる
+  if (!d.projectId || processView() || document.querySelector('.review-container')) return;
   htmx.ajax('GET', `/partials/items?project_id=${d.projectId}`, { target: '#main-content-pane' });
   if (d.openItemId) {
     selectedItemId = String(d.openItemId);
@@ -1087,11 +1093,11 @@ document.addEventListener('itemCaptured', (e) => {
 // Quick Capture: 登録に成功したら入力欄を空にしてフォーカスを保つ（続けて書き出せる）。失敗時は入力を残す
 function onQuickCaptureDone(e) {
   const src = e.detail?.ctx?.sourceElement ?? e.detail?.elt ?? e.target;
-  const form = src?.closest?.('form.quick-capture-form');
+  const form = src?.closest?.('form.quick-capture-form, form.review-capture-form');
   if (!form) return;
   const status = e.detail?.ctx?.response?.status ?? e.detail?.xhr?.status ?? 0;
   if (status < 200 || status >= 400) return;
-  const input = form.querySelector('#quick-capture-input');
+  const input = form.querySelector('input[name="title"]');
   if (!input) return;
   input.value = '';
   input.focus();
@@ -1117,9 +1123,7 @@ const pendingDeletes = new Map(); // itemId -> timeoutId
 const DELETE_UNDO_MS = 5000;
 
 function itemElementsFor(itemId) {
-  return document.querySelectorAll(
-    `[hx-get="/items/${itemId}/detail"].item-card, #review-card-${itemId}, #stale-card-${itemId}`
-  );
+  return document.querySelectorAll(`[hx-get="/items/${itemId}/detail"].item-card`);
 }
 
 function hidePendingDeletes() {
@@ -1149,7 +1153,6 @@ function deleteItemWithUndo(itemId, title) {
 
   pendingDeletes.set(itemId, setTimeout(() => commitDelete(itemId), DELETE_UNDO_MS));
   hidePendingDeletes();
-  handleReviewCardSwapped();
 
   showSnackbar(`${title ? `「${title}」` : 'アイテム'}を削除しました`, {
     duration: DELETE_UNDO_MS,
@@ -1158,7 +1161,6 @@ function deleteItemWithUndo(itemId, title) {
       clearTimeout(pendingDeletes.get(itemId));
       pendingDeletes.delete(itemId);
       itemElementsFor(itemId).forEach(el => el.classList.remove('pending-delete'));
-      handleReviewCardSwapped();
       if (processView()) loadProcessView();
     },
   });
@@ -1205,67 +1207,6 @@ document.addEventListener('htmx:response:error', handleHtmxError);
 document.addEventListener('htmx:responseError', handleHtmxError);
 document.addEventListener('htmx:error', handleHtmxError);
 
-// 7. 週次レビュー Step 1 / Step 3 のカード削除時カウント・表示自動更新
-function handleReviewCardSwapped(e) {
-  const step1List = document.getElementById('step1-items-list');
-  const step2List = document.getElementById('step2-projects-list');
-  const step3List = document.getElementById('step3-items-list');
-  if (!step1List && !step2List && !step3List) return;
-
-  // スワップ対象の要素（e.detail.target または e.target）を取得
-  const target = e?.detail?.target || e?.target;
-  // レビュー画面に関係のないスワップ（サイドバー、オムニサーチ、モーダル等）ならスキップ
-  if (target && (target.id === 'sidebar-pane' || target.id === 'omnisearch-dropdown' || target.id === 'modal-container' || target.id === 'item-detail-pane')) {
-    return;
-  }
-
-  if (step1List) {
-    const remaining = step1List.querySelectorAll('.review-card:not(.pending-delete)').length;
-    const countEl = document.getElementById('step1-remaining-count');
-    if (countEl) countEl.textContent = remaining;
-
-    const badgeEl = document.getElementById('step1-tab-badge');
-    if (badgeEl) {
-      badgeEl.textContent = remaining;
-      if (remaining === 0) {
-        badgeEl.classList.remove('badge-alert');
-      }
-    }
-
-    // 削除の「元に戻す」で件数が戻る場合もあるため、両方向に切り替える
-    const headerEl = document.getElementById('step1-remaining-header');
-    if (headerEl) headerEl.style.display = remaining === 0 ? 'none' : '';
-    const zeroEl = document.getElementById('step1-zero-state');
-    if (zeroEl) zeroEl.style.display = remaining === 0 ? 'block' : 'none';
-  }
-
-  if (step3List) {
-    const remaining = step3List.querySelectorAll('.review-card:not(.pending-delete)').length;
-    const countEl = document.getElementById('step3-remaining-count');
-    if (countEl) countEl.textContent = remaining;
-
-    // 削除の「元に戻す」で件数が戻る場合もあるため、両方向に切り替える
-    const headerEl = document.getElementById('step3-remaining-header');
-    if (headerEl) headerEl.style.display = remaining === 0 ? 'none' : '';
-    const zeroEl = document.getElementById('step3-zero-state');
-    if (zeroEl) zeroEl.style.display = remaining === 0 ? 'block' : 'none';
-  }
-
-  if (step2List) {
-    const remaining = step2List.querySelectorAll('.review-card:not(.pending-delete)').length;
-    if (remaining === 0 && !document.getElementById('step2-zero-state')) {
-      const zeroDiv = document.createElement('div');
-      zeroDiv.id = 'step2-zero-state';
-      zeroDiv.className = 'review-card';
-      zeroDiv.style.textAlign = 'center';
-      zeroDiv.style.padding = '40px 20px';
-      zeroDiv.innerHTML = '<h3 style="font-size: 1.1rem; font-weight: 600;">アクティブなプロジェクトはありません</h3><p style="font-size: 0.85rem; color: var(--md-sys-color-outline); margin-top: 4px;">新しいプロジェクトを作成するか、Step 3 へ進みましょう。</p>';
-      step2List.appendChild(zeroDiv);
-    }
-  }
-}
-document.addEventListener('htmx:afterSwap', handleReviewCardSwapped);
-document.addEventListener('htmx:after:swap', handleReviewCardSwapped);
 
 // 8. プロジェクト名・詳細のインライン編集制御
 function toggleProjectEdit(show) {
@@ -2317,3 +2258,88 @@ if (document.readyState === 'loading') {
 
 
 
+
+// 9. 週次レビュー
+// 9-1. ステップ内のキー操作: data-review-key を持つ要素（入力欄ならフォーカス、それ以外はクリック）
+function handleReviewShortcut(key) {
+  const el = document.querySelector(`.review-container [data-review-key="${CSS.escape(key)}"]`);
+  if (!el) return false;
+  if (el.matches('input, textarea')) el.focus();
+  else el.click();
+  return true;
+}
+
+// 9-2. プロジェクト点検の「点検完了 → 次へ」。次の行動がないプロジェクトは、1 回目は追加欄へ促し、
+// もう一度押したらそのまま点検済みにする
+function reviewProjectDone(btn, projectId) {
+  const stalled = document.querySelector('#review-step-body [data-project-stalled]');
+  if (stalled && btn.dataset.confirmStalled !== '1') {
+    btn.dataset.confirmStalled = '1';
+    btn.textContent = 'Next Action なしで点検完了する';
+    btn.classList.add('warn');
+    document.querySelector('.review-project-add input[name="title"]')?.focus();
+    showToast('次の行動を追加するか、もう一度押すとこのまま点検済みにします');
+    return;
+  }
+  htmx.ajax('POST', `/review/projects/${projectId}/reviewed`, { target: '#main-content-pane' });
+}
+
+// 9-3. 週次レビューでのプロジェクトのステータス変更（Someday へ・完了・再開）。Snackbar で元に戻せる
+async function reviewProjectStatus(projectId, status, prevStatus, name) {
+  const reload = () => {
+    const step = document.querySelector('.review-container')?.dataset.reviewStep;
+    // プロジェクト点検では表示中のプロジェクトが対象外になるため、次の未点検のものを開き直す
+    if (step === 'projects') htmx.ajax('GET', '/review/step/projects', { target: '#main-content-pane' });
+  };
+  const labels = { someday: 'Someday へ移しました', done: '完了にしました', active: '再開しました' };
+  try {
+    await sendItemRequest('PATCH', `/projects/${projectId}/status`, { status });
+    reload();
+    showSnackbar(`「${name}」を${labels[status] || '変更しました'}`, {
+      actionLabel: '元に戻す',
+      onAction: async () => {
+        try {
+          await sendItemRequest('PATCH', `/projects/${projectId}/status`, { status: prevStatus });
+          const step = document.querySelector('.review-container')?.dataset.reviewStep;
+          if (step === 'projects') {
+            htmx.ajax('GET', `/review/step/projects?project=${projectId}`, { target: '#main-content-pane' });
+          }
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      },
+    });
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+// 9-4. トリガーリストのチェック状態（レビューごとに localStorage へ保存し、再描画・リロードで復元する）
+function reviewTriggerStorageKey(el) {
+  const id = el?.closest('[data-review-id]')?.dataset.reviewId;
+  return id ? `gtd-review-triggers-${id}` : null;
+}
+
+function onReviewTriggerToggle(checkbox) {
+  const key = reviewTriggerStorageKey(checkbox);
+  if (!key) return;
+  const checked = [...document.querySelectorAll('.review-trigger-check:checked')].map(c => c.dataset.triggerId);
+  try {
+    localStorage.setItem(key, JSON.stringify(checked));
+  } catch (_) { /* 保存できなくても操作は続けられる */ }
+}
+
+function initReviewTriggers() {
+  const first = document.querySelector('.review-trigger-check');
+  const key = reviewTriggerStorageKey(first);
+  if (!key) return;
+  let checked = [];
+  try {
+    checked = JSON.parse(localStorage.getItem(key) || '[]');
+  } catch (_) { /* 壊れた値は無視する */ }
+  const set = new Set(checked);
+  document.querySelectorAll('.review-trigger-check').forEach(c => { c.checked = set.has(c.dataset.triggerId); });
+}
+document.addEventListener('htmx:afterSwap', initReviewTriggers);
+document.addEventListener('htmx:after:swap', initReviewTriggers);
+document.addEventListener('DOMContentLoaded', initReviewTriggers);

@@ -86,13 +86,21 @@
 
   <a class="nav-item nav-review-item" 
      data-nav="review"
-     href="/?view=review&step=1" hx-get="/review/step/1" 
+     href="/?view=review" hx-get="/review/step/sweep" 
      hx-target="#main-content-pane" 
      onclick="closeDetailPane()">
     <svg class="nav-icon" viewBox="0 0 24 24">
       <path d="M20 3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-9 14l-4-4 1.41-1.41L10 13.17l6.59-6.59L18 8l-7 9zm4-7h4v2h-4v-2zm0 4h4v2h-4v-2zm0-8h4v2h-4V6z"/>
     </svg>
-    <span class="nav-label">Weekly Review</span>
+    <span class="nav-label nav-label-stack">
+      <span>Weekly Review</span>
+      <span class="nav-sublabel {{if and (not .Counts.ReviewInProgress) .Counts.IsReviewOverdue}}overdue{{end}}">
+        {{- if .Counts.ReviewInProgress}}レビュー中
+        {{- else if lt .Counts.LastReviewDays 0}}未実施
+        {{- else if eq .Counts.LastReviewDays 0}}前回: 今日
+        {{- else}}前回: {{.Counts.LastReviewDays}}日前{{end -}}
+      </span>
+    </span>
     {{if gt .Counts.StalledProjects 0}}
       <span class="badge badge-alert" title="Next Actionが0件のプロジェクトがあります">点検: {{.Counts.StalledProjects}}</span>
     {{end}}

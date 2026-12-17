@@ -1,0 +1,130 @@
+{{/*
+  週次レビュー Get Creative: Someday の見直しとアイデア出し / 完了サマリー
+*/}}
+
+{{define "review_someday"}}
+{{template "review_capture" (dict "Placeholder" "新しいアイデア・いつかやりたいことを入力して Enter（Someday に入ります）" "Button" "Someday へ" "Status" "someday")}}
+{{template "review_step_body" .}}
+{{end}}
+
+{{define "review_someday_body"}}
+<div class="review-summary-line review-someday-filter">
+  {{if .SomedayAll}}
+    <span>Someday をすべて表示しています。</span>
+    <a href="/?view=review&step=someday" hx-get="/review/step/someday" hx-target="#main-content-pane">しばらく見ていないものだけにする</a>
+  {{else}}
+    <span>7 日以上見直していないものを表示しています{{if .SomedayHidden}}（ほかに {{.SomedayHidden}} 件）{{end}}。</span>
+    <a href="/?view=review&step=someday&all=1" hx-get="/review/step/someday?all=1" hx-target="#main-content-pane">すべて表示</a>
+  {{end}}
+</div>
+
+{{if .SomedayProjects}}
+  <section class="review-section">
+    <h3 class="review-section-title">Someday のプロジェクト <span class="badge">{{len .SomedayProjects}}</span></h3>
+    {{range .SomedayProjects}}
+      <div class="review-item-row">
+        <div class="review-someday-project {{if .Reviewed}}reviewed{{end}}">
+          <a class="review-someday-project-name" href="/?project_id={{.ID}}" hx-get="/partials/items?project_id={{.ID}}" hx-target="#main-content-pane">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
+            {{.Name}}
+          </a>
+          {{if .Description}}<p class="review-muted">{{.Description}}</p>{{end}}
+          <span class="review-muted">未完了 {{.TotalItemCount}} 件{{if .Reviewed}} · 確認済み{{end}}</span>
+        </div>
+        <div class="review-row-actions">
+          <button type="button" class="btn-small primary" data-name="{{.Name}}" onclick="reviewProjectStatus({{.ID}}, 'active', 'someday', this.dataset.name)">再開する</button>
+          {{if not .Reviewed}}
+            <button type="button" class="btn-small" hx-post="/review/projects/{{.ID}}/reviewed?stay=1" hx-swap="none">引き続き保留</button>
+          {{end}}
+        </div>
+      </div>
+    {{end}}
+  </section>
+{{end}}
+
+<section class="review-section">
+  <h3 class="review-section-title">Someday のアイテム <span class="badge">{{len .SomedayItems}}</span></h3>
+  {{range .SomedayItems}}
+    {{$reviewed := $.Review.Covers .LastReviewedAt}}
+    <div class="review-item-row">
+      {{template "item_card" (dict "Item" . "View" "someday")}}
+      <div class="review-row-actions">
+        <button type="button" class="btn-small primary" hx-patch="/items/{{.ID}}/status" hx-vals='{"status": "next"}' hx-swap="none">今週やる</button>
+        <button type="button" class="btn-small" hx-post="/items/{{.ID}}/to-project" hx-swap="none"
+                title="プロジェクトにします（最初の Next Action はプロジェクト点検で追加）">プロジェクト化</button>
+        {{if not $reviewed}}
+          <button type="button" class="btn-small" hx-post="/review/items/{{.ID}}/reviewed" hx-swap="none">引き続き保留</button>
+        {{end}}
+        <button type="button" class="btn-small danger" data-title="{{.Title}}" onclick="deleteItemWithUndo('{{.ID}}', this.dataset.title)">削除</button>
+      </div>
+    </div>
+  {{else}}
+    <p class="review-done-note">{{if .SomedayAll}}Someday のアイテムはありません。{{else}}見直しが必要な Someday のアイテムはありません。{{end}}</p>
+  {{end}}
+</section>
+{{end}}
+
+{{define "review_summary"}}
+{{$s := .Stats}}
+<div class="review-summary">
+  {{if .Review.IsCompleted}}
+    <div class="review-complete-card">
+      <svg viewBox="0 0 24 24" width="40" height="40" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+      <h3>週次レビューを完了しました</h3>
+      <p>{{with .Review.CompletedAt}}{{.Local.Format "1月2日 15:04"}} に記録しました。{{end}}システムは最新です。次の 1 週間は、Next Actions から今の状況でできることを選ぶだけです。</p>
+    </div>
+  {{end}}
+
+  <div class="review-stats">
+    <div class="review-stat">
+      <span class="review-stat-value">{{$s.Completed}}</span>
+      <span class="review-stat-label">{{if $s.HasPrevious}}前回のレビュー以降{{else}}この 1 週間{{end}}に完了</span>
+    </div>
+    <div class="review-stat">
+      <span class="review-stat-value">{{$s.InboxAtStart}} → {{$s.InboxRemaining}}</span>
+      <span class="review-stat-label">Inbox（開始時 → 今）</span>
+    </div>
+    <div class="review-stat">
+      <span class="review-stat-value">{{$s.ItemsAdded}}</span>
+      <span class="review-stat-label">レビュー中に追加（うち Next Action {{$s.ActionsAdded}}）</span>
+    </div>
+    <div class="review-stat">
+      <span class="review-stat-value">{{$s.ProjectsReviewed}} / {{$s.ProjectsTotal}}</span>
+      <span class="review-stat-label">点検したプロジェクト</span>
+    </div>
+    <div class="review-stat">
+      <span class="review-stat-value">{{$s.ItemsReviewed}}</span>
+      <span class="review-stat-label">見直した Waiting / Someday</span>
+    </div>
+  </div>
+
+  {{if or $s.InboxRemaining $s.ProjectsUnreviewed .Counts.StalledProjects}}
+    <div class="review-callout stalled">
+      <strong>残っていること</strong>
+      <ul>
+        {{if $s.InboxRemaining}}
+          <li>Inbox に {{$s.InboxRemaining}} 件残っています。 <a href="/?view=review&step=inbox" hx-get="/review/step/inbox" hx-target="#main-content-pane">Inbox を処理する</a></li>
+        {{end}}
+        {{if $s.ProjectsUnreviewed}}
+          <li>まだ点検していないプロジェクトが {{$s.ProjectsUnreviewed}} 件あります。 <a href="/?view=review&step=projects" hx-get="/review/step/projects" hx-target="#main-content-pane">プロジェクトを点検する</a></li>
+        {{end}}
+        {{if .Counts.StalledProjects}}
+          <li>次の行動がないプロジェクトが {{.Counts.StalledProjects}} 件あります。</li>
+        {{end}}
+      </ul>
+    </div>
+  {{end}}
+
+  <div class="review-summary-actions">
+    {{if .Review.IsCompleted}}
+      <a class="btn-filled" href="/?view=next" hx-get="/partials/items?view=next" hx-target="#main-content-pane">Next Actions を開く</a>
+      <button type="button" class="btn-small" hx-post="/review/restart" hx-target="#main-content-pane">新しいレビューを始める</button>
+    {{else}}
+      {{with .Prev}}
+        <a class="btn-small" href="/?view=review&step={{.Slug}}" hx-get="/review/step/{{.Slug}}" hx-target="#main-content-pane">← {{.Label}}</a>
+      {{end}}
+      <button type="button" class="btn-filled" hx-post="/review/complete" hx-target="#main-content-pane">レビューを完了として記録する</button>
+    {{end}}
+  </div>
+</div>
+{{end}}

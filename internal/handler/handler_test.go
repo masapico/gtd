@@ -39,7 +39,10 @@ func setupTestServer(t *testing.T) (*Handler, http.Handler, func()) {
 		"../../templates/partials/attachments.html",
 		"../../templates/partials/attachment_item.html",
 		"../../templates/partials/review_step.html",
-		"../../templates/partials/review_project_card.html",
+		"../../templates/partials/review_clear.html",
+		"../../templates/partials/review_current.html",
+		"../../templates/partials/review_project.html",
+		"../../templates/partials/review_creative.html",
 		"../../templates/partials/search_results.html",
 		"../../templates/partials/launchers_modal.html",
 		"../../templates/partials/process_item.html",
@@ -89,6 +92,14 @@ func setupTestServer(t *testing.T) (*Handler, http.Handler, func()) {
 	mux.HandleFunc("POST /review/projects/{id}/reviewed", h.MarkProjectReviewed)
 	mux.HandleFunc("POST /review/projects/{id}/items", h.AddProjectItemInReview)
 	mux.HandleFunc("POST /review/items/{id}/reviewed", h.MarkItemReviewed)
+	mux.HandleFunc("POST /review/items/{id}/follow-up", h.FollowUpWaiting)
+	mux.HandleFunc("POST /review/complete", h.CompleteReview)
+	mux.HandleFunc("POST /review/restart", h.RestartReview)
+	mux.HandleFunc("GET /review/triggers", h.ReviewTriggers)
+	mux.HandleFunc("POST /review/triggers", h.CreateTriggerPrompt)
+	mux.HandleFunc("PUT /review/triggers/{id}", h.UpdateTriggerPrompt)
+	mux.HandleFunc("DELETE /review/triggers/{id}", h.DeleteTriggerPrompt)
+	mux.HandleFunc("POST /review/triggers/{id}/move", h.MoveTriggerPrompt)
 
 	cleanup := func() {
 		database.Close()
@@ -448,173 +459,13 @@ func TestDeleteItemCleansUpImages(t *testing.T) {
 	}
 }
 
-func TestWeeklyReviewSteps(t *testing.T) {
+func TestItemListAndLayoutRefreshTriggers(t *testing.T) {
 	_, mux, cleanup := setupTestServer(t)
 	defer cleanup()
 
-	// Step 1
-	req := httptest.NewRequest("GET", "/review/step/1", nil)
+	// 一覧の部分テンプレートは自分自身を itemChanged で取り直す
+	req := httptest.NewRequest("GET", "/partials/items?view=next", nil)
 	rec := httptest.NewRecorder()
-	mux.ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Step 1: Get Clear") {
-		t.Errorf("Step 1 render failed: %d", rec.Code)
-	}
-
-	// Step 2
-	req = httptest.NewRequest("GET", "/review/step/2", nil)
-	rec = httptest.NewRecorder()
-	mux.ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Step 2: Get Current") {
-		t.Errorf("Step 2 render failed: %d", rec.Code)
-	}
-
-	// Step 3
-	req = httptest.NewRequest("GET", "/review/step/3", nil)
-	rec = httptest.NewRecorder()
-	mux.ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Step 3: Get Creative") {
-		t.Errorf("Step 3 render failed: %d", rec.Code)
-	}
-}
-
-func TestWeeklyReviewStep1ItemTriage(t *testing.T) {
-	h, mux, cleanup := setupTestServer(t)
-	defer cleanup()
-
-	// 1. Create an item in inbox
-	item := &model.Item{
-		Title:  "Review this inbox item",
-		Status: "inbox",
-	}
-	itemID, err := db.CreateItem(h.DB, item)
-	if err != nil {
-		t.Fatalf("CreateItem failed: %v", err)
-	}
-
-	// 2. Fetch Step 1
-	req := httptest.NewRequest("GET", "/review/step/1", nil)
-	rec := httptest.NewRecorder()
-	mux.ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("Step 1 failed: %d", rec.Code)
-	}
-	step1HTML := rec.Body.String()
-	if !strings.Contains(step1HTML, "Review this inbox item") {
-		t.Fatalf("expected item title in Step 1, got: %s", step1HTML)
-	}
-
-	// Verify buttons have hx-patch, hx-target, and hx-swap="delete" for continuous in-place triage
-	patchAttr := fmt.Sprintf(`hx-patch="/items/%d/status"`, itemID)
-	if !strings.Contains(step1HTML, patchAttr) {
-		t.Errorf("expected %s in Step 1 buttons", patchAttr)
-	}
-	targetAttr := fmt.Sprintf(`hx-target="#review-card-%d"`, itemID)
-	if !strings.Contains(step1HTML, targetAttr) {
-		t.Errorf("expected %s in Step 1 buttons", targetAttr)
-	}
-	if !strings.Contains(step1HTML, `hx-swap="delete"`) {
-		t.Errorf("expected hx-swap=\"delete\" in Step 1 buttons")
-	}
-	cardIDAttr := fmt.Sprintf(`id="review-card-%d"`, itemID)
-	if !strings.Contains(step1HTML, cardIDAttr) {
-		t.Errorf("expected %s on item card in Step 1", cardIDAttr)
-	}
-	// Verify the buttons do NOT contain hx-get
-	for line := range strings.SplitSeq(step1HTML, "\n") {
-		if strings.Contains(line, "hx-patch=") || strings.Contains(line, "hx-delete=") {
-			if strings.Contains(line, "hx-get=") {
-				t.Errorf("found conflicting hx-get on line with mutation verb: %s", line)
-			}
-		}
-	}
-
-	// 3. Triage item to "next" using PATCH /items/{id}/status
-	form := url.Values{}
-	form.Set("status", "next")
-	req = httptest.NewRequest("PATCH", fmt.Sprintf("/items/%d/status", itemID), strings.NewReader(form.Encode()))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	rec = httptest.NewRecorder()
-	mux.ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("PATCH status failed: %d", rec.Code)
-	}
-	if trigger := rec.Header().Get("HX-Trigger"); !strings.Contains(trigger, "itemChanged") {
-		t.Errorf("expected HX-Trigger to contain 'itemChanged', got: %s", trigger)
-	}
-
-	// 4. Fetch Step 1 again: item should be gone and "Inbox Zero 達成！" should appear
-	req = httptest.NewRequest("GET", "/review/step/1", nil)
-	rec = httptest.NewRecorder()
-	mux.ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("Step 1 reload failed: %d", rec.Code)
-	}
-	step1After := rec.Body.String()
-	if strings.Contains(step1After, "Review this inbox item") {
-		t.Errorf("item should have been removed from Step 1, but still present")
-	}
-	if !strings.Contains(step1After, "Inbox Zero 達成！") {
-		t.Errorf("expected Inbox Zero in Step 1 after triaging all items, got: %s", step1After)
-	}
-}
-
-func TestWeeklyReviewStep1ContinuousTriageStructure(t *testing.T) {
-	h, mux, cleanup := setupTestServer(t)
-	defer cleanup()
-
-	// 1. Create two items in Inbox
-	it1 := &model.Item{Title: "Inbox Item 1", Status: "inbox"}
-	id1, err := db.CreateItem(h.DB, it1)
-	if err != nil {
-		t.Fatalf("CreateItem 1 failed: %v", err)
-	}
-	it2 := &model.Item{Title: "Inbox Item 2", Status: "inbox"}
-	id2, err := db.CreateItem(h.DB, it2)
-	if err != nil {
-		t.Fatalf("CreateItem 2 failed: %v", err)
-	}
-
-	// 2. Fetch Step 1
-	req := httptest.NewRequest("GET", "/review/step/1", nil)
-	rec := httptest.NewRecorder()
-	mux.ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("Step 1 request failed: %d", rec.Code)
-	}
-
-	html := rec.Body.String()
-
-	// Verify both cards have distinct review-card IDs
-	card1 := fmt.Sprintf(`id="review-card-%d"`, id1)
-	card2 := fmt.Sprintf(`id="review-card-%d"`, id2)
-	if !strings.Contains(html, card1) || !strings.Contains(html, card2) {
-		t.Errorf("expected both review cards in Step 1: %s, %s", card1, card2)
-	}
-
-	// Verify both have hx-swap="delete" targeting their respective cards
-	target1 := fmt.Sprintf(`hx-target="#review-card-%d"`, id1)
-	target2 := fmt.Sprintf(`hx-target="#review-card-%d"`, id2)
-	if !strings.Contains(html, target1) || !strings.Contains(html, target2) {
-		t.Errorf("expected hx-target for both items: %s, %s", target1, target2)
-	}
-
-	// Verify items list container and remaining counter elements exist
-	if !strings.Contains(html, `id="step1-items-list"`) {
-		t.Errorf("expected step1-items-list in Step 1")
-	}
-	if !strings.Contains(html, `id="step1-remaining-count"`) {
-		t.Errorf("expected step1-remaining-count in Step 1")
-	}
-	if !strings.Contains(html, `id="step1-tab-badge"`) {
-		t.Errorf("expected step1-tab-badge in Step 1")
-	}
-	if !strings.Contains(html, `id="step1-zero-state"`) {
-		t.Errorf("expected step1-zero-state in Step 1")
-	}
-
-	// 3. Verify item list partial has self-contained items-view-container
-	req = httptest.NewRequest("GET", "/partials/items?view=next", nil)
-	rec = httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("next view request failed: %d", rec.Code)
@@ -630,7 +481,7 @@ func TestWeeklyReviewStep1ContinuousTriageStructure(t *testing.T) {
 		t.Errorf("expected itemChanged trigger in items-view-container")
 	}
 
-	// 4. Verify layout.html sets from:document on sidebar-pane and does NOT put itemChanged trigger on main-content-pane
+	// サイドバーは from:document で更新し、中央ペイン自体には hx-trigger を付けない
 	req = httptest.NewRequest("GET", "/", nil)
 	rec = httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
@@ -643,85 +494,6 @@ func TestWeeklyReviewStep1ContinuousTriageStructure(t *testing.T) {
 	}
 	if strings.Contains(layoutHTML, `<main id="main-content-pane" class="main-content-pane" hx-trigger=`) {
 		t.Errorf("main-content-pane should NOT have hx-trigger attribute directly")
-	}
-}
-
-func TestWeeklyReviewStep2MarkProjectReviewed(t *testing.T) {
-	h, mux, cleanup := setupTestServer(t)
-	defer cleanup()
-
-	// 1. Create an active project
-	p := &model.Project{Name: "Review Test Project", Status: "active"}
-	pID, err := db.CreateProject(h.DB, p)
-	if err != nil {
-		t.Fatalf("CreateProject failed: %v", err)
-	}
-
-	// 2. Fetch Step 2 and verify button markup
-	req := httptest.NewRequest("GET", "/review/step/2", nil)
-	rec := httptest.NewRecorder()
-	mux.ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("Step 2 request failed: %d", rec.Code)
-	}
-	html := rec.Body.String()
-	cardID := fmt.Sprintf(`id="project-review-card-%d"`, pID)
-	targetAttr := fmt.Sprintf(`hx-target="#project-review-card-%d"`, pID)
-	postAttr := fmt.Sprintf(`hx-post="/review/projects/%d/reviewed"`, pID)
-
-	if !strings.Contains(html, cardID) {
-		t.Errorf("expected %s in Step 2 html", cardID)
-	}
-	if !strings.Contains(html, targetAttr) {
-		t.Errorf("expected %s in Step 2 html", targetAttr)
-	}
-	if !strings.Contains(html, postAttr) {
-		t.Errorf("expected %s in Step 2 html", postAttr)
-	}
-	if !strings.Contains(html, `hx-swap="outerHTML"`) {
-		t.Errorf("expected hx-swap=\"outerHTML\" in Step 2 html")
-	}
-
-	// 3. Post to MarkProjectReviewed
-	req = httptest.NewRequest("POST", fmt.Sprintf("/review/projects/%d/reviewed", pID), nil)
-	rec = httptest.NewRecorder()
-	mux.ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("MarkProjectReviewed request failed: %d", rec.Code)
-	}
-
-	cardHTML := rec.Body.String()
-	if !strings.Contains(cardHTML, "✓ 点検済") {
-		t.Errorf("expected '✓ 点検済' in returned project card, got: %s", cardHTML)
-	}
-	if !strings.Contains(cardHTML, "btn-reviewed") {
-		t.Errorf("expected 'btn-reviewed' class in returned project card")
-	}
-	if !strings.Contains(cardHTML, "前回点検:") {
-		t.Errorf("expected '前回点検:' in returned project card")
-	}
-
-	// 4. Verify DB was updated
-	proj, err := db.GetProjectByID(h.DB, pID)
-	if err != nil {
-		t.Fatalf("GetProjectByID failed: %v", err)
-	}
-	if proj.LastReviewedAt == nil {
-		t.Fatalf("expected LastReviewedAt to be set")
-	}
-
-	// 5. Add next action in Step 2
-	formData := strings.NewReader("title=My+Next+Step")
-	req = httptest.NewRequest("POST", fmt.Sprintf("/review/projects/%d/items", pID), formData)
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	rec = httptest.NewRecorder()
-	mux.ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("AddProjectItemInReview failed: %d", rec.Code)
-	}
-	afterAddHTML := rec.Body.String()
-	if !strings.Contains(afterAddHTML, "Next Action: <strong>1</strong> 件") {
-		t.Errorf("expected Next Action count to become 1, got: %s", afterAddHTML)
 	}
 }
 
@@ -2093,8 +1865,9 @@ func TestViewNavigationPushesURL(t *testing.T) {
 		{"/partials/items?view=next&context_id=1", "main#main-content-pane", "/?view=next&context_id=1"},
 		{"/partials/items?view=next", "div#items-view-container", ""},
 		{"/partials/items?view=next", "", ""},
-		{"/review/step/2", "main#main-content-pane", "/?view=review&step=2"},
-		{"/review/step/9", "main#main-content-pane", "/?view=review&step=1"},
+		{"/review/step/waiting", "main#main-content-pane", "/?view=review&step=waiting"},
+		{"/review/step/2", "main#main-content-pane", "/?view=review&step=projects"},
+		{"/review/step/9", "main#main-content-pane", "/?view=review&step=sweep"},
 	}
 	for _, c := range cases {
 		if got := get(c.path, c.target).Header().Get("HX-Push-Url"); got != c.want {
@@ -2112,8 +1885,8 @@ func TestIndexRestoresViewFromURL(t *testing.T) {
 		path     string
 		contains []string
 	}{
-		{"/?view=review&step=2", []string{`id="sidebar-pane"`, "Step 2: Get Current", `data-view="review"`}},
-		{"/?view=review", []string{"Step 1: Get Clear"}},
+		{"/?view=review&step=2", []string{`id="sidebar-pane"`, "プロジェクトを 1 件ずつ点検する", `data-view="review"`}},
+		{"/?view=review", []string{"頭の中を空にする", "トリガーリスト"}},
 		{"/?view=scheduled", []string{`id="sidebar-pane"`, `data-view="scheduled"`}},
 		{"/?view=next&context_id=1", []string{`data-view="next"`, `data-context-id="1"`}},
 	}

@@ -26,9 +26,9 @@
   <!-- 「戻る / 進む」は部分差し替えではなくページ再読み込みで復元する（JS 側の状態と確実に揃えるため） -->
   <meta name="htmx-config" content='{"history":"reload"}'>
 
-  <link rel="stylesheet" href="/static/style.css?v=30">
+  <link rel="stylesheet" href="/static/style.css?v=31">
   <script src="/static/htmx.min.js"></script>
-  <script src="/static/app.js?v=30"></script>
+  <script src="/static/app.js?v=31"></script>
 </head>
 <body hx-ext="morph">
 
@@ -441,6 +441,10 @@
           <tr><td><kbd>p</kbd> / <kbd>a</kbd></td><td>プロジェクトにする / 既存プロジェクトへ</td></tr>
           <tr><td><kbd>4</kbd> / <kbd>5</kbd> / <kbd>Del</kbd></td><td>Someday / Reference / 削除</td></tr>
           <tr><td><kbd>s</kbd> / <kbd>e</kbd></td><td>あとで決める / 詳細を編集</td></tr>
+          <tr><th colspan="2">週次レビュー（プロジェクト点検）</th></tr>
+          <tr><td><kbd>n</kbd></td><td>点検完了して次の未点検のプロジェクトへ</td></tr>
+          <tr><td><kbd>[</kbd> / <kbd>]</kbd></td><td>前 / 次のプロジェクト（点検はしない）</td></tr>
+          <tr><td><kbd>a</kbd></td><td>Next Action の追加欄へ</td></tr>
           <tr><th colspan="2">詳細ペイン</th></tr>
           <tr><td><kbd>Ctrl</kbd> + <kbd>V</kbd></td><td>スクリーンショットを貼り付け</td></tr>
         </table>

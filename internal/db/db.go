@@ -123,6 +123,11 @@ func migrateSchema(db *sql.DB) error {
 		return err
 	}
 
+	// 週次レビューの実施記録とトリガーリスト
+	if err := migrateReviewTables(db); err != nil {
+		return err
+	}
+
 	// 既存DBへの start_date カラム追加マイグレーション
 	if err := addColumnIfNotExists(db, "items", "start_date", "TEXT"); err != nil {
 		return err

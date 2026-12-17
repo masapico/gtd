@@ -19,13 +19,19 @@ type ProcessData struct {
 	Contexts      []model.Context
 	Projects      []model.Project
 	WaitingPeople []string
+	InReview      bool // 週次レビューの「Inbox」ステップの中で表示しているか
 }
 
 // ProcessView は Inbox 処理モードを描画します（GET /views/process?skip=1,2&exclude=3）。
 //   - skip: 「あとで」で飛ばしたアイテム。ほかに残っていなければもう一周する
 //   - exclude: 削除の取り消し待ちのアイテム。表示も件数への算入もしない
+//   - review=1: 週次レビューの「Inbox」ステップとして、レビュー画面ごと返す
 func (h *Handler) ProcessView(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
+	if q.Get("review") == "1" {
+		h.renderReviewStep(w, r, "inbox")
+		return
+	}
 	data := h.buildProcessData(parseIDList(q.Get("skip")), parseIDList(q.Get("exclude")))
 	h.PushURL(w, r, "/?view=process")
 	h.Render(w, "process_item.html", data)

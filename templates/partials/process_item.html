@@ -4,17 +4,21 @@
   日付・メモなどの編集は右の詳細ペインで行う（e で開き、開いている間は表示中の 1 件に追従する）。
 */}}
 {{define "process_item.html"}}
-<div id="process-container" class="process-container" data-view="process" data-nav-view="inbox"
-     data-skip="{{.SkipParam}}"{{with .Item}} data-item-id="{{.ID}}"{{end}}>
+<div id="process-container" class="process-container {{if .InReview}}in-review{{end}}" data-view="process" data-nav-view="{{if .InReview}}review{{else}}inbox{{end}}"
+     data-skip="{{.SkipParam}}"{{with .Item}} data-item-id="{{.ID}}"{{end}}{{if .InReview}} data-review="1"{{end}}>
   <div class="content-header">
     <div class="content-title-row">
       <div>
-        <h1 class="content-title">Inbox を処理</h1>
+        <h1 class="content-title">{{if .InReview}}Inbox をゼロにする{{else}}Inbox を処理{{end}}</h1>
         <p class="content-description">上から 1 件ずつ「これは何か」「次の行動は何か」を決めて振り分けます。</p>
       </div>
       <div class="process-header-actions">
         {{if .Item}}<span class="process-remaining">残り <strong>{{.Remaining}}</strong> 件</span>{{end}}
-        <a class="btn-small" href="/?view=inbox" hx-get="/partials/items?view=inbox" hx-target="#main-content-pane" title="処理モードを終了">終了</a>
+        {{if .InReview}}
+          <a class="btn-small" href="/?view=review&step=calendar" hx-get="/review/step/calendar" hx-target="#main-content-pane" title="残りはあとで処理して、次のステップへ">次へ: 予定 →</a>
+        {{else}}
+          <a class="btn-small" href="/?view=inbox" hx-get="/partials/items?view=inbox" hx-target="#main-content-pane" title="処理モードを終了">終了</a>
+        {{end}}
       </div>
     </div>
   </div>
@@ -146,11 +150,18 @@
   <div class="empty-state">
     <svg class="empty-icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm4.59-12.42L10 14.17l-2.59-2.58L6 13l4 4 8-8z"/></svg>
     <p class="empty-title">Inbox Zero</p>
+    {{if .InReview}}
+    <p class="empty-desc">すべて振り分けました。次は、過去と今後の予定を確認します。</p>
+    <div class="empty-actions">
+      <a class="btn-filled" href="/?view=review&step=calendar" hx-get="/review/step/calendar" hx-target="#main-content-pane">次へ: 予定 →</a>
+    </div>
+    {{else}}
     <p class="empty-desc">すべて振り分けました。次は Next Actions から、今の状況でできることを選びましょう。</p>
     <div class="empty-actions">
       <a class="btn-filled" href="/?view=next" hx-get="/partials/items?view=next" hx-target="#main-content-pane">Next Actions を見る</a>
       <a class="btn-small" href="/?view=inbox" hx-get="/partials/items?view=inbox" hx-target="#main-content-pane">Inbox に戻る</a>
     </div>
+    {{end}}
   </div>
   {{end}}
 </div>

@@ -23,7 +23,7 @@ var staticFS embed.FS
 var templateFS embed.FS
 
 // Version is the application version, injected at build time via -ldflags "-X main.Version=..."
-var Version = "0.6.0"
+var Version = "0.7.0"
 
 func printUsage() {
 	fmt.Println("GTD - Getting Things Done Task Manager")
@@ -205,6 +205,14 @@ func setupRouter(h *handler.Handler) *http.ServeMux {
 	mux.HandleFunc("POST /review/projects/{id}/reviewed", h.MarkProjectReviewed)
 	mux.HandleFunc("POST /review/projects/{id}/items", h.AddProjectItemInReview)
 	mux.HandleFunc("POST /review/items/{id}/reviewed", h.MarkItemReviewed)
+	mux.HandleFunc("POST /review/items/{id}/follow-up", h.FollowUpWaiting)
+	mux.HandleFunc("POST /review/complete", h.CompleteReview)
+	mux.HandleFunc("POST /review/restart", h.RestartReview)
+	mux.HandleFunc("GET /review/triggers", h.ReviewTriggers)
+	mux.HandleFunc("POST /review/triggers", h.CreateTriggerPrompt)
+	mux.HandleFunc("PUT /review/triggers/{id}", h.UpdateTriggerPrompt)
+	mux.HandleFunc("DELETE /review/triggers/{id}", h.DeleteTriggerPrompt)
+	mux.HandleFunc("POST /review/triggers/{id}/move", h.MoveTriggerPrompt)
 
 	return mux
 }

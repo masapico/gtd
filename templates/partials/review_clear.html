@@ -1,0 +1,99 @@
+{{/*
+  週次レビュー Get Clear: 洗い出し（トリガーリスト）
+  チェック状態はレビュー ID ごとに localStorage に保存する（app.js の initReviewTriggers）。
+*/}}
+{{define "review_sweep"}}
+<div class="review-sweep">
+  <div class="review-sticky-capture">
+    {{template "review_capture" (dict "Placeholder" "気になっていることを 1 つずつ入力して Enter（Inbox に入ります）" "Button" "Inbox へ" "Autofocus" true)}}
+  </div>
+
+  <div class="review-sweep-columns">
+    <section class="review-panel">
+      {{template "review_triggers" .}}
+    </section>
+    <aside class="review-panel review-captured-panel">
+      {{template "review_step_body" .}}
+    </aside>
+  </div>
+</div>
+{{end}}
+
+{{define "review_sweep_body"}}
+<h3 class="review-panel-title">
+  このレビューで捕捉
+  <span class="badge">{{len .Captured}}</span>
+</h3>
+{{if .Captured}}
+  <ul class="review-captured-list">
+    {{range .Captured}}
+      <li class="review-captured-row" hx-get="/items/{{.ID}}/detail" hx-target="#item-detail-pane" hx-swap="innerHTML" onclick="openDetailPane({{.ID}})" title="クリックで詳細を開く">
+        <span class="meta-tag tag-status {{.StatusBadgeClass}}">{{.StatusLabel}}</span>
+        <span class="review-captured-title">{{.Title}}</span>
+      </li>
+    {{end}}
+  </ul>
+{{else}}
+  <p class="review-muted">まだありません。小さなことでも、頭に浮かんだら書き出しましょう。</p>
+{{end}}
+{{end}}
+
+{{/* トリガーリスト（#review-triggers を GET /review/triggers[?edit=1] で差し替える） */}}
+{{define "review_triggers"}}
+<div id="review-triggers" class="review-triggers" data-review-id="{{.Review.ID}}">
+  <div class="review-panel-title-row">
+    <h3 class="review-panel-title">トリガーリスト</h3>
+    {{if .EditTriggers}}
+      <button type="button" class="btn-small" hx-get="/review/triggers" hx-target="#review-triggers" hx-swap="outerHTML">編集を終える</button>
+    {{else}}
+      <button type="button" class="btn-small" hx-get="/review/triggers?edit=1" hx-target="#review-triggers" hx-swap="outerHTML">リストを編集</button>
+    {{end}}
+  </div>
+
+  {{if .EditTriggers}}
+    {{range .Triggers}}
+      <div class="review-trigger-group">
+        <h4 class="review-trigger-category">{{if .Name}}{{.Name}}{{else}}（カテゴリなし）{{end}}</h4>
+        {{range .Prompts}}
+          <div class="review-trigger-edit-row">
+            <input class="form-input" name="text" value="{{.Text}}" aria-label="トリガーの文言"
+                   hx-put="/review/triggers/{{.ID}}" hx-trigger="change" hx-swap="none">
+            <button type="button" class="icon-btn" title="上へ" aria-label="上へ"
+                    hx-post="/review/triggers/{{.ID}}/move?dir=up" hx-target="#review-triggers" hx-swap="outerHTML">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg>
+            </button>
+            <button type="button" class="icon-btn" title="下へ" aria-label="下へ"
+                    hx-post="/review/triggers/{{.ID}}/move?dir=down" hx-target="#review-triggers" hx-swap="outerHTML">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+            </button>
+            <button type="button" class="icon-btn danger" title="削除" aria-label="削除"
+                    hx-delete="/review/triggers/{{.ID}}" hx-target="#review-triggers" hx-swap="outerHTML">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+            </button>
+          </div>
+        {{end}}
+      </div>
+    {{end}}
+    <form class="review-trigger-add" hx-post="/review/triggers" hx-target="#review-triggers" hx-swap="outerHTML" autocomplete="off">
+      <input class="form-input review-trigger-add-category" name="category" list="review-trigger-categories" placeholder="カテゴリ" value="{{with .TriggerGroups}}{{index . 0}}{{end}}" aria-label="カテゴリ">
+      <datalist id="review-trigger-categories">{{range .TriggerGroups}}<option value="{{.}}">{{end}}</datalist>
+      <input class="form-input" name="text" placeholder="新しいトリガー（例: 来月の出張の準備は？）" required aria-label="新しいトリガー">
+      <button class="btn-small" type="submit">追加</button>
+    </form>
+  {{else}}
+    {{range .Triggers}}
+      <div class="review-trigger-group">
+        <h4 class="review-trigger-category">{{.Name}}</h4>
+        {{range .Prompts}}
+          <label class="review-trigger-row">
+            <input type="checkbox" class="review-trigger-check" data-trigger-id="{{.ID}}" onchange="onReviewTriggerToggle(this)">
+            <span>{{.Text}}</span>
+          </label>
+        {{end}}
+      </div>
+    {{else}}
+      <p class="review-muted">トリガーがありません。「リストを編集」から追加できます。</p>
+    {{end}}
+  {{end}}
+</div>
+{{end}}

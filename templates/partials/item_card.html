@@ -5,6 +5,8 @@
     View        表示中のビュー。ステータスがビューと同じならステータスバッジを省略し、"project" ならプロジェクトバッジを省略する
     Reorderable ドラッグハンドルを表示するか（プロジェクトの並び替え可能なセクション）
     Sequential  順次プロジェクトのステップ列か（ステップ番号・待機中表示）
+    InProject   プロジェクトの中で表示しているか（プロジェクトバッジを省略する。週次レビューのプロジェクト点検）
+    ShowAge     長く残っている Next Action に「N日前から」を出すか（週次レビュー）
 */}}
 {{define "item_card"}}
 {{$it := .Item}}
@@ -60,6 +62,10 @@
         <span class="meta-tag tag-status {{$it.StatusBadgeClass}}">{{$it.StatusLabel}}</span>
       {{end}}
 
+      {{if and .ShowAge $it.IsStaleAction}}
+        <span class="meta-tag tag-stale" title="追加してから {{$it.AgeDays}} 日たっています。次の物理的な行動になっているか見直しましょう">{{$it.AgeDays}}日前から</span>
+      {{end}}
+
       {{with $it.WaitingDisplay}}
         <span class="meta-tag tag-waiting {{if $it.IsWaitingOverdue}}is-overdue{{end}}"
               title="{{if $it.WaitingOn}}{{$it.WaitingOn}} を{{end}}待っています{{if $it.IsWaitingOverdue}}（催促を検討）{{end}}">
@@ -97,7 +103,7 @@
         </span>
       {{end}}
 
-      {{if and $it.ProjectName (ne .View "project")}}
+      {{if and $it.ProjectName (ne .View "project") (not .InProject)}}
         <span class="meta-tag tag-project"
               hx-get="/partials/items?project_id={{derefInt64 $it.ProjectID}}"
               hx-target="#main-content-pane"
