@@ -1,0 +1,157 @@
+{{/*
+  Inbox 処理モード（中央ペイン）: Inbox を 1 件ずつ GTD の判断フローで振り分ける
+  データ: handler.ProcessData。振り分け後の再取得は app.js の loadProcessView が行う。
+  日付・メモなどの編集は右の詳細ペインで行う（e で開き、開いている間は表示中の 1 件に追従する）。
+*/}}
+{{define "process_item.html"}}
+<div id="process-container" class="process-container" data-view="process" data-nav-view="inbox"
+     data-skip="{{.SkipParam}}"{{with .Item}} data-item-id="{{.ID}}"{{end}}>
+  <div class="content-header">
+    <div class="content-title-row">
+      <div>
+        <h1 class="content-title">Inbox を処理</h1>
+        <p class="content-description">上から 1 件ずつ「これは何か」「次の行動は何か」を決めて振り分けます。</p>
+      </div>
+      <div class="process-header-actions">
+        {{if .Item}}<span class="process-remaining">残り <strong>{{.Remaining}}</strong> 件</span>{{end}}
+        <a class="btn-small" href="/?view=inbox" hx-get="/partials/items?view=inbox" hx-target="#main-content-pane" title="処理モードを終了">終了</a>
+      </div>
+    </div>
+  </div>
+
+  {{with .Item}}
+  {{$item := .}}
+  {{if $.WrappedAround}}
+    <p class="process-notice">「あとで」にしたものだけが残っています。もう一度、先頭から見ていきます。</p>
+  {{end}}
+
+  <!-- 振り分ける 1 件 -->
+  <article class="process-card" onclick="openProcessDetail()" title="クリックで詳細を編集 (e)">
+    <h2 class="process-card-title">{{.Title}}</h2>
+    {{if .Body}}<div class="process-card-body">{{.Body}}</div>{{end}}
+    <div class="process-card-meta">
+      <span>{{.CreatedAt.Local.Format "1/2 15:04"}} に追加</span>
+      {{if .DueDate}}<span class="meta-tag {{.DueDateClass}}">期日 {{.DueDisplay}}</span>{{end}}
+      {{if .StartDate}}<span class="meta-tag tag-start-date">開始 {{.StartDisplay}}</span>{{end}}
+      {{range .Contexts}}<span class="meta-tag tag-context">{{.Name}}</span>{{end}}
+      {{if .Attachments}}<span class="meta-tag tag-attach">添付 {{len .Attachments}}</span>{{end}}
+    </div>
+  </article>
+
+  <!-- 行動する -->
+  <section class="process-section" aria-labelledby="process-act-heading">
+    <h3 id="process-act-heading" class="process-section-title">行動を起こす</h3>
+    <div class="process-actions">
+      <button type="button" class="process-action is-primary" data-process-key="x"
+              onclick="processDecide({{.ID}}, 'done')">
+        <kbd>x</kbd><span class="process-action-label">2 分で終わる</span><span class="process-action-sub">今やって完了にする</span>
+      </button>
+      <button type="button" class="process-action" data-process-key="2"
+              onclick="processDecide({{.ID}}, 'next')">
+        <kbd>2</kbd><span class="process-action-label">Next Action</span><span class="process-action-sub">自分でやる次の行動</span>
+      </button>
+      <button type="button" class="process-action" data-process-key="3"
+              onclick="toggleProcessPanel('waiting')">
+        <kbd>3</kbd><span class="process-action-label">誰かに任せる・待つ</span><span class="process-action-sub">Waiting For</span>
+      </button>
+      <button type="button" class="process-action" data-process-key="p"
+              onclick="toggleProcessPanel('project')">
+        <kbd>p</kbd><span class="process-action-label">プロジェクトにする</span><span class="process-action-sub">行動が 2 つ以上必要</span>
+      </button>
+      {{if $.Projects}}
+      <button type="button" class="process-action" data-process-key="a"
+              onclick="toggleProcessPanel('assign')">
+        <kbd>a</kbd><span class="process-action-label">既存プロジェクトへ</span><span class="process-action-sub">Next として追加</span>
+      </button>
+      {{end}}
+    </div>
+
+    <!-- Next のコンテキスト（押すとすぐ付け外しされる） -->
+    {{if $.Contexts}}
+    <div class="process-contexts" role="group" aria-label="コンテキスト">
+      <span class="process-contexts-label">コンテキスト:</span>
+      {{range $.Contexts}}
+        <button type="button" class="chip {{if $item.HasContext .ID}}active{{end}}"
+                aria-pressed="{{if $item.HasContext .ID}}true{{else}}false{{end}}"
+                hx-post="/items/{{$item.ID}}/contexts/{{.ID}}/toggle" hx-swap="none"
+                onclick="this.classList.toggle('active'); this.setAttribute('aria-pressed', this.classList.contains('active'))">{{.Name}}</button>
+      {{end}}
+    </div>
+    {{end}}
+
+    <!-- Waiting: 相手を入れて確定 -->
+    <form id="process-panel-waiting" class="process-panel" hidden
+          onsubmit="event.preventDefault(); processDecide({{.ID}}, 'waiting', { waiting_on: this.waiting_on.value })">
+      <label class="form-label" for="process-waiting-on">誰を待つ？（任意）</label>
+      <div class="process-panel-row">
+        <input id="process-waiting-on" name="waiting_on" class="form-input" type="text" value="{{.WaitingOn}}"
+               placeholder="例: 山田さん、経理部" autocomplete="off" list="process-waiting-people">
+        <datalist id="process-waiting-people">{{range $.WaitingPeople}}<option value="{{.}}">{{end}}</datalist>
+        <button type="submit" class="btn-filled">Waiting へ</button>
+      </div>
+    </form>
+
+    <!-- プロジェクト化: 最初の Next Action を決める -->
+    <form id="process-panel-project" class="process-panel" hidden
+          onsubmit="event.preventDefault(); processPromote({{.ID}}, this.first_action.value)">
+      <label class="form-label" for="process-first-action">「{{.Title}}」をプロジェクトにします。最初の Next Action は？</label>
+      <div class="process-panel-row">
+        <input id="process-first-action" name="first_action" class="form-input" type="text"
+               placeholder="例: 関係者に日程を聞く" autocomplete="off">
+        <button type="submit" class="btn-filled">プロジェクトを作成</button>
+      </div>
+    </form>
+
+    <!-- 既存プロジェクトへ Next として追加 -->
+    {{if $.Projects}}
+    <form id="process-panel-assign" class="process-panel" hidden
+          onsubmit="event.preventDefault(); processDecide({{.ID}}, 'next', { project_id: this.project_id.value })">
+      <label class="form-label" for="process-project">追加するプロジェクト</label>
+      <div class="process-panel-row">
+        <select id="process-project" name="project_id" class="form-select" required>
+          {{range $.Projects}}<option value="{{.ID}}">{{.Name}}</option>{{end}}
+        </select>
+        <button type="submit" class="btn-filled">Next として追加</button>
+      </div>
+    </form>
+    {{end}}
+  </section>
+
+  <!-- 今は行動しない -->
+  <section class="process-section" aria-labelledby="process-hold-heading">
+    <h3 id="process-hold-heading" class="process-section-title">今は行動しない</h3>
+    <div class="process-actions">
+      <button type="button" class="process-action" data-process-key="4"
+              onclick="processDecide({{.ID}}, 'someday')">
+        <kbd>4</kbd><span class="process-action-label">いつか / 多分</span><span class="process-action-sub">Someday</span>
+      </button>
+      <button type="button" class="process-action" data-process-key="5"
+              onclick="processDecide({{.ID}}, 'reference')">
+        <kbd>5</kbd><span class="process-action-label">資料として残す</span><span class="process-action-sub">Reference</span>
+      </button>
+      <button type="button" class="process-action is-danger" data-process-key="Delete"
+              onclick="processDelete({{.ID}}, this.dataset.title)" data-title="{{.Title}}">
+        <kbd>Del</kbd><span class="process-action-label">捨てる</span><span class="process-action-sub">削除（取り消し可）</span>
+      </button>
+    </div>
+  </section>
+
+  <div class="process-footer">
+    <button type="button" class="btn-small" data-process-key="s" onclick="processSkip({{.ID}})" title="判断を保留して次へ (s)">
+      <kbd>s</kbd> あとで決める
+    </button>
+    <span class="process-footer-hint">日付・メモ・相手は右の詳細で編集できます（<kbd>e</kbd>）</span>
+  </div>
+  {{else}}
+  <div class="empty-state">
+    <svg class="empty-icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm4.59-12.42L10 14.17l-2.59-2.58L6 13l4 4 8-8z"/></svg>
+    <p class="empty-title">Inbox Zero</p>
+    <p class="empty-desc">すべて振り分けました。次は Next Actions から、今の状況でできることを選びましょう。</p>
+    <div class="empty-actions">
+      <a class="btn-filled" href="/?view=next" hx-get="/partials/items?view=next" hx-target="#main-content-pane">Next Actions を見る</a>
+      <a class="btn-small" href="/?view=inbox" hx-get="/partials/items?view=inbox" hx-target="#main-content-pane">Inbox に戻る</a>
+    </div>
+  </div>
+  {{end}}
+</div>
+{{end}}

@@ -15,7 +15,8 @@ import (
 type IndexData struct {
 	Sidebar  SidebarData
 	ItemList ItemListData
-	Review   *ReviewData // 週次レビューを直接開いた場合のみ設定（中央ペインに一覧の代わりに描画）
+	Review   *ReviewData  // 週次レビューを直接開いた場合のみ設定（中央ペインに一覧の代わりに描画）
+	Process  *ProcessData // Inbox 処理モードを直接開いた場合のみ設定
 }
 
 // SidebarData はサイドバー描画用のデータモデルです
@@ -535,6 +536,16 @@ func (h *Handler) ServeIndex(w http.ResponseWriter, r *http.Request) {
 		h.Render(w, "layout.html", IndexData{
 			Sidebar: h.buildSidebarData(view, 0),
 			Review:  &review,
+		})
+		return
+	}
+
+	// Inbox 処理モードを URL から直接開く（サイドバーは Inbox を選択状態にする）
+	if view == "process" {
+		process := h.buildProcessData(parseIDList(r.URL.Query().Get("skip")), nil)
+		h.Render(w, "layout.html", IndexData{
+			Sidebar: h.buildSidebarData("inbox", 0),
+			Process: &process,
 		})
 		return
 	}

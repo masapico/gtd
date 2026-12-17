@@ -26,9 +26,9 @@
   <!-- 「戻る / 進む」は部分差し替えではなくページ再読み込みで復元する（JS 側の状態と確実に揃えるため） -->
   <meta name="htmx-config" content='{"history":"reload"}'>
 
-  <link rel="stylesheet" href="/static/style.css?v=26">
+  <link rel="stylesheet" href="/static/style.css?v=27">
   <script src="/static/htmx.min.js"></script>
-  <script src="/static/app.js?v=26"></script>
+  <script src="/static/app.js?v=27"></script>
 </head>
 <body hx-ext="morph">
 
@@ -209,7 +209,7 @@
 
     <!-- Center Pane: Main Content List or Review Wizard -->
     <main id="main-content-pane" class="main-content-pane">
-      {{if .Review}}{{template "review_step.html" .Review}}{{else}}{{template "item_list.html" .ItemList}}{{end}}
+      {{if .Review}}{{template "review_step.html" .Review}}{{else if .Process}}{{template "process_item.html" .Process}}{{else}}{{template "item_list.html" .ItemList}}{{end}}
     </main>
 
     <!-- Right Pane: Side Sheet / Detail Inspector -->
@@ -430,12 +430,18 @@
           <tr><td><kbd>g</kbd> <kbd>i</kbd> / <kbd>n</kbd> / <kbd>s</kbd> / <kbd>w</kbd></td><td>Inbox / Next Actions / Scheduled / Waiting For</td></tr>
           <tr><td><kbd>g</kbd> <kbd>m</kbd> / <kbd>f</kbd> / <kbd>d</kbd></td><td>Someday / Reference / Done</td></tr>
           <tr><td><kbd>g</kbd> <kbd>r</kbd> / <kbd>p</kbd></td><td>Weekly Review / Projects</td></tr>
+          <tr><td><kbd>g</kbd> <kbd>c</kbd></td><td>Inbox 処理モード（1 件ずつ振り分け）</td></tr>
           <tr><th colspan="2">リスト</th></tr>
           <tr><td><kbd>j</kbd> / <kbd>k</kbd></td><td>次 / 前のアイテムを選択</td></tr>
           <tr><td><kbd>Enter</kbd> / <kbd>o</kbd></td><td>詳細を開く</td></tr>
           <tr><td><kbd>x</kbd></td><td>完了 / 未完了</td></tr>
           <tr><td><kbd>1</kbd> – <kbd>5</kbd></td><td>Inbox / Next / Waiting / Someday / Reference へ移動</td></tr>
           <tr><td><kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd></td><td>並び替え（プロジェクト内・同じセクション内）</td></tr>
+          <tr><th colspan="2">Inbox 処理モード</th></tr>
+          <tr><td><kbd>x</kbd> / <kbd>2</kbd> / <kbd>3</kbd></td><td>2 分で完了 / Next Action / Waiting（相手を入力）</td></tr>
+          <tr><td><kbd>p</kbd> / <kbd>a</kbd></td><td>プロジェクトにする / 既存プロジェクトへ</td></tr>
+          <tr><td><kbd>4</kbd> / <kbd>5</kbd> / <kbd>Del</kbd></td><td>Someday / Reference / 削除</td></tr>
+          <tr><td><kbd>s</kbd> / <kbd>e</kbd></td><td>あとで決める / 詳細を編集</td></tr>
           <tr><th colspan="2">詳細ペイン</th></tr>
           <tr><td><kbd>Ctrl</kbd> + <kbd>V</kbd></td><td>スクリーンショットを貼り付け</td></tr>
         </table>

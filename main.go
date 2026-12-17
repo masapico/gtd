@@ -155,6 +155,7 @@ func setupRouter(h *handler.Handler) *http.ServeMux {
 	mux.HandleFunc("GET /", h.ServeIndex)
 	mux.HandleFunc("GET /partials/sidebar", h.ServeSidebar)
 	mux.HandleFunc("GET /partials/items", h.ServeItemList)
+	mux.HandleFunc("GET /views/process", h.ProcessView)
 	mux.HandleFunc("GET /search", h.Search)
 
 	// Items

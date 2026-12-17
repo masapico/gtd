@@ -91,14 +91,14 @@ document.addEventListener('paste', async (e) => {
 
 // 2. キーボードショートカット
 document.addEventListener('keydown', (e) => {
-  // Ctrl + I / Cmd + I: Quick Capture 入力欄へフォーカス
+  // Ctrl + i / Cmd + i: Quick Capture 入力欄へフォーカス
   if ((e.ctrlKey || e.metaKey) && (e.key === 'i' || e.key === 'I')) {
     e.preventDefault();
     focusQuickCapture();
     return;
   }
 
-  // Ctrl + F / Cmd + F / Ctrl + K / Cmd + K: Omnisearch 検索窓へフォーカス
+  // Ctrl + f / Cmd + f / Ctrl + k / Cmd + k: Omnisearch 検索窓へフォーカス
   if ((e.ctrlKey || e.metaKey) && (e.key === 'f' || e.key === 'F' || e.key === 'k' || e.key === 'K')) {
     e.preventDefault();
     focusOmnisearch();
@@ -170,6 +170,11 @@ document.addEventListener('keydown', (e) => {
         toggleProjectCardEdit(id, false);
         return;
       }
+    }
+
+    if (closeProcessPanels()) {
+      e.preventDefault();
+      return;
     }
 
     closeDetailPane();
@@ -267,6 +272,10 @@ const GOTO_PREFIX_MS = 1500;
 let gotoPrefixAt = 0;
 
 function goToView(key) {
+  if (key === 'c') {
+    startProcessing();
+    return true;
+  }
   const href = GOTO_VIEWS[key];
   const link = href && document.querySelector(`#sidebar-pane a[href="${href}"]`);
   if (!link) return false;
@@ -334,6 +343,8 @@ function handleListShortcut(key) {
     return true;
   }
 
+  if (processView()) return handleProcessShortcut(key);
+
   const cards = visibleItemCards();
   if (cards.length === 0) return false;
   const current = cards.findIndex(c => c.classList.contains('selected'));
@@ -369,6 +380,115 @@ function handleListShortcut(key) {
   }
   return false;
 }
+
+// 2-2b. Inbox 処理モード（1 件ずつ GTD の判断フローで振り分ける）
+// 振り分け（ステータス変更・プロジェクト化・削除）のたびに次の 1 件をサーバーから取り直す。
+// 「あとで」で飛ばしたものは skip、削除の取り消し待ちのものは exclude で除く。
+function processView() {
+  return document.getElementById('process-container');
+}
+
+function startProcessing() {
+  htmx.ajax('GET', '/views/process', { target: '#main-content-pane' });
+}
+
+function loadProcessView(extraSkip) {
+  const view = processView();
+  const skip = new Set((view?.dataset.skip || '').split(',').filter(Boolean));
+  if (extraSkip) skip.add(String(extraSkip));
+  const params = new URLSearchParams();
+  if (skip.size) params.set('skip', [...skip].join(','));
+  if (pendingDeletes.size) params.set('exclude', [...pendingDeletes.keys()].join(','));
+  const qs = params.size ? `?${params}` : '';
+  htmx.ajax('GET', `/views/process${qs}`, { target: '#main-content-pane' });
+}
+
+async function processDecide(itemId, status, extra = {}) {
+  try {
+    await sendItemRequest('PATCH', `/items/${itemId}/status`, { status, ...extra });
+    loadProcessView();
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+async function processPromote(itemId, firstAction) {
+  try {
+    await sendItemRequest('POST', `/items/${itemId}/to-project`, { first_action: firstAction });
+    loadProcessView();
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+function processDelete(itemId, title) {
+  deleteItemWithUndo(itemId, title);
+  loadProcessView();
+}
+
+function processSkip(itemId) {
+  loadProcessView(itemId);
+}
+
+// 表示中の 1 件を右の詳細ペインで開く
+function openProcessDetail() {
+  const id = processView()?.dataset.itemId;
+  if (!id) return;
+  selectedItemId = id;
+  openDetailPane(id);
+  htmx.ajax('GET', `/items/${id}/detail`, { target: '#item-detail-pane', swap: 'innerHTML' });
+}
+
+// 「待つ」「プロジェクト化」「既存プロジェクトへ」の入力パネルを開閉する（開くのは 1 つだけ）
+function toggleProcessPanel(name) {
+  const panel = document.getElementById(`process-panel-${name}`);
+  if (!panel) return;
+  const willOpen = panel.hidden;
+  closeProcessPanels();
+  if (willOpen) {
+    panel.hidden = false;
+    panel.querySelector('input, select')?.focus();
+  }
+}
+
+function closeProcessPanels() {
+  let closed = false;
+  document.querySelectorAll('#process-container .process-panel').forEach(p => {
+    if (!p.hidden) {
+      p.hidden = true;
+      closed = true;
+    }
+  });
+  return closed;
+}
+
+function handleProcessShortcut(key) {
+  if (key === 'e' || key === 'Enter') {
+    openProcessDetail();
+    return true;
+  }
+  const k = key === 'Backspace' ? 'Delete' : key;
+  const btn = processView()?.querySelector(`[data-process-key="${CSS.escape(k)}"]`);
+  if (!btn) return false;
+  btn.click();
+  return true;
+}
+
+// 次の 1 件に切り替わったら、詳細ペインが開いていればその 1 件に追従させる（Inbox Zero なら閉じる）
+function onProcessViewSwapped(e) {
+  if (swapTargetElement(e)?.id !== 'main-content-pane') return;
+  const view = processView();
+  if (!view) return;
+  const pane = document.getElementById('item-detail-pane');
+  const paneOpen = pane && !pane.classList.contains('closed');
+  if (!view.dataset.itemId) {
+    if (paneOpen) closeDetailPane();
+    return;
+  }
+  if (paneOpen && pane.dataset.itemId !== view.dataset.itemId) openProcessDetail();
+}
+document.addEventListener('htmx:afterSwap', onProcessViewSwapped);
+document.addEventListener('htmx:after:swap', onProcessViewSwapped);
 
 // 2-3. プロジェクト内の並び替え（ドラッグ＆ドロップ / Alt+↑↓）
 // 並び替えは [data-reorder-project] を持つセクション内に限る（セクションをまたぐ移動はステータス変更で行う）
@@ -719,7 +839,8 @@ function syncActiveNav() {
   const sidebar = document.getElementById('sidebar-pane');
   if (!viewEl || !sidebar) return;
 
-  const { view, projectId, contextId } = viewEl.dataset;
+  const { projectId, contextId } = viewEl.dataset;
+  const view = viewEl.dataset.navView || viewEl.dataset.view; // 処理モードなどは対応するビュー（Inbox）を選択状態にする
   const keys = new Set([view === 'project' && projectId ? `project-${projectId}` : view]);
   if (contextId) keys.add(`context-${contextId}`);
 
@@ -845,6 +966,7 @@ const STATUS_LABELS = {
 // サーバーの変更後に関連ペイン（リスト・サイドバー・詳細・レビュー）を再描画させる
 function refreshAfterUndo() {
   htmx.trigger(document.body, 'itemDetailRefresh');
+  if (processView()) loadProcessView();
   // 週次レビュー画面のカードは自動再描画されないため、表示中のステップを再取得
   const activeStep = document.querySelector('.review-container .step-tab.active');
   if (activeStep) {
@@ -901,7 +1023,7 @@ document.addEventListener('itemStatusChanged', (e) => {
 // （なければ資料として残した元のアイテム）を出す。どちらもなければ詳細ペインを閉じる
 document.addEventListener('itemPromoted', (e) => {
   const d = e.detail || {};
-  if (!d.projectId) return;
+  if (!d.projectId || processView()) return; // 処理モードでは次の 1 件へ進む（processPromote が再取得する）
   htmx.ajax('GET', `/partials/items?project_id=${d.projectId}`, { target: '#main-content-pane' });
   if (d.openItemId) {
     selectedItemId = String(d.openItemId);
@@ -959,6 +1081,7 @@ function deleteItemWithUndo(itemId, title) {
       pendingDeletes.delete(itemId);
       itemElementsFor(itemId).forEach(el => el.classList.remove('pending-delete'));
       handleReviewCardSwapped();
+      if (processView()) loadProcessView();
     },
   });
 }

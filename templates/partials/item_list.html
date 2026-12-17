@@ -80,6 +80,14 @@
       </div>
     {{end}}
     <div style="margin-left: auto;">
+      {{if and (eq .View "inbox") .Items}}
+        <!-- Inbox 処理モード: 1 件ずつ GTD の判断フローで振り分ける -->
+        <a class="btn-filled" href="/?view=process" hx-get="/views/process" hx-target="#main-content-pane"
+           title="1 件ずつ振り分ける (g → c)">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <span>処理を開始</span>
+        </a>
+      {{end}}
       {{if eq .View "project"}}
         {{if .CurrentProject}}
           <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">

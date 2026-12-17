@@ -305,6 +305,25 @@ func (h *Handler) UpdateItemStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Inbox 処理モードでは、振り分けと同時に移動先プロジェクト・待っている相手も指定できる
+	if pidStr := r.FormValue("project_id"); pidStr != "" {
+		pid, err := strconv.ParseInt(pidStr, 10, 64)
+		if err != nil || pid <= 0 {
+			http.Error(w, "Invalid project ID", http.StatusBadRequest)
+			return
+		}
+		if err := db.AssignItemToProject(h.DB, id, pid); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+	}
+	if _, ok := r.Form["waiting_on"]; ok && newStatus == "waiting" {
+		if err := db.SetWaitingOn(h.DB, id, r.FormValue("waiting_on")); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+	}
+
 	updated, err := db.UpdateItemStatus(h.DB, id, newStatus)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)

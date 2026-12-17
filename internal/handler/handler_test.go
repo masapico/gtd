@@ -42,6 +42,7 @@ func setupTestServer(t *testing.T) (*Handler, http.Handler, func()) {
 		"../../templates/partials/review_project_card.html",
 		"../../templates/partials/search_results.html",
 		"../../templates/partials/launchers_modal.html",
+		"../../templates/partials/process_item.html",
 	)
 	if err != nil {
 		t.Fatalf("ParseFiles failed: %v", err)
@@ -53,6 +54,7 @@ func setupTestServer(t *testing.T) (*Handler, http.Handler, func()) {
 	mux.HandleFunc("GET /", h.ServeIndex)
 	mux.HandleFunc("GET /partials/sidebar", h.ServeSidebar)
 	mux.HandleFunc("GET /partials/items", h.ServeItemList)
+	mux.HandleFunc("GET /views/process", h.ProcessView)
 	mux.HandleFunc("GET /search", h.Search)
 	mux.HandleFunc("POST /items", h.CreateItem)
 	mux.HandleFunc("GET /items/{id}/detail", h.GetItemDetail)

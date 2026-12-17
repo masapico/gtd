@@ -579,6 +579,24 @@ func UpdateItemStatus(db *sql.DB, id int64, newStatus string) (*model.Item, erro
 	return it, nil
 }
 
+// SetWaitingOn は Waiting For の相手を設定します（空文字は未設定に戻す）
+func SetWaitingOn(db *sql.DB, id int64, name string) error {
+	_, err := db.Exec(`UPDATE items SET waiting_on = NULLIF(?, ''), updated_at = CURRENT_TIMESTAMP WHERE id = ?`, strings.TrimSpace(name), id)
+	return err
+}
+
+// AssignItemToProject はアイテムをプロジェクトに移し、移動先の末尾に並べます（すでに所属していれば何もしない）
+func AssignItemToProject(db *sql.DB, id, projectID int64) error {
+	_, err := db.Exec(`
+		UPDATE items
+		SET project_id = ?1,
+		    sort_order = (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM items WHERE project_id = ?1),
+		    updated_at = CURRENT_TIMESTAMP
+		WHERE id = ?2 AND (project_id IS NULL OR project_id != ?1)
+	`, projectID, id)
+	return err
+}
+
 // GetWaitingPeople は Waiting For の相手として使われた名前を、最近使った順に最大 limit 件返します
 func GetWaitingPeople(db *sql.DB, limit int) ([]string, error) {
 	rows, err := db.Query(`
