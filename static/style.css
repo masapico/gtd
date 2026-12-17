@@ -401,6 +401,22 @@ input[type="checkbox"]:focus-visible {
   outline-offset: 2px;
 }
 
+/* クリッカブル要素の既定カーソル。:where() で詳細度 0 にし、
+   個別コンポーネント側の指定（grab / default 等）を優先させる */
+:where(
+  button, a[href], summary, select,
+  input[type="checkbox"], input[type="radio"], input[type="file"],
+  input[type="submit"], input[type="button"], input[type="reset"],
+  label:has(> input[type="checkbox"], > input[type="radio"]),
+  [role="button"], [hx-get]:not(form)
+) {
+  cursor: pointer;
+}
+
+:where(button:disabled, input:disabled, select:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+}
+
 /* Global Hidden Utility */
 .hidden {
   display: none !important;

@@ -126,9 +126,9 @@
 <!-- Contexts -->
 <div class="sidebar-section">
   <div class="sidebar-section-title">
-    <span hx-get="/partials/items?view=contexts" hx-target="#main-content-pane" style="cursor: pointer;" title="コンテキスト管理・一覧を開く">Contexts</span>
+    <span hx-get="/partials/items?view=contexts" hx-target="#main-content-pane" title="コンテキスト管理・一覧を開く">Contexts</span>
     <span class="sidebar-section-actions">
-      <a href="/?view=contexts" hx-get="/partials/items?view=contexts" hx-target="#main-content-pane" class="badge" style="cursor: pointer; text-decoration: none;" title="すべてのコンテキスト一覧・管理">管理 ({{len .Contexts}})</a>
+      <a href="/?view=contexts" hx-get="/partials/items?view=contexts" hx-target="#main-content-pane" class="badge" style="text-decoration: none;" title="すべてのコンテキスト一覧・管理">管理 ({{len .Contexts}})</a>
       <button type="button" class="sidebar-add-toggle" onclick="toggleSidebarAddForm('sidebar-context-add')" title="コンテキストを追加" aria-label="コンテキストを追加" aria-controls="sidebar-context-add" aria-expanded="false">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
       </button>
@@ -162,9 +162,9 @@
 <!-- Projects -->
 <div class="sidebar-section">
   <div class="sidebar-section-title">
-    <span hx-get="/partials/items?view=projects" hx-target="#main-content-pane" style="cursor: pointer;" title="プロジェクト管理・一覧を開く">Projects</span>
+    <span hx-get="/partials/items?view=projects" hx-target="#main-content-pane" title="プロジェクト管理・一覧を開く">Projects</span>
     <span class="sidebar-section-actions">
-      <a href="/?view=projects" hx-get="/partials/items?view=projects" hx-target="#main-content-pane" class="badge" style="cursor: pointer; text-decoration: none;" title="すべてのプロジェクト一覧・管理">管理 ({{len .Projects}})</a>
+      <a href="/?view=projects" hx-get="/partials/items?view=projects" hx-target="#main-content-pane" class="badge" style="text-decoration: none;" title="すべてのプロジェクト一覧・管理">管理 ({{len .Projects}})</a>
       <button type="button" class="sidebar-add-toggle" onclick="toggleSidebarAddForm('sidebar-project-add')" title="プロジェクトを追加" aria-label="プロジェクトを追加" aria-controls="sidebar-project-add" aria-expanded="false">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
       </button>

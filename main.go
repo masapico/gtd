@@ -23,7 +23,7 @@ var staticFS embed.FS
 var templateFS embed.FS
 
 // Version is the application version, injected at build time via -ldflags "-X main.Version=..."
-var Version = "0.8.0"
+var Version = "0.8.1"
 
 func printUsage() {
 	fmt.Println("GTD - Getting Things Done Task Manager")
