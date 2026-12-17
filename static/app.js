@@ -897,6 +897,21 @@ document.addEventListener('itemStatusChanged', (e) => {
   });
 });
 
+// アイテムをプロジェクト化したら、そのプロジェクトを中央ペインに開き、詳細ペインには最初の Next Action
+// （なければ資料として残した元のアイテム）を出す。どちらもなければ詳細ペインを閉じる
+document.addEventListener('itemPromoted', (e) => {
+  const d = e.detail || {};
+  if (!d.projectId) return;
+  htmx.ajax('GET', `/partials/items?project_id=${d.projectId}`, { target: '#main-content-pane' });
+  if (d.openItemId) {
+    selectedItemId = String(d.openItemId);
+    openDetailPane(d.openItemId);
+    htmx.ajax('GET', `/items/${d.openItemId}/detail`, { target: '#item-detail-pane', swap: 'innerHTML' });
+  } else {
+    closeDetailPane();
+  }
+});
+
 // 削除は即時に送らず、Snackbar の表示中は保留して「元に戻す」で取り消せるようにする
 const pendingDeletes = new Map(); // itemId -> timeoutId
 const DELETE_UNDO_MS = 5000;

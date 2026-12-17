@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -43,6 +44,51 @@ func (h *Handler) CreateProject(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.Trigger(w, "projectChanged", "itemChanged")
+	w.WriteHeader(http.StatusOK)
+}
+
+// ConvertItemToProject はアイテムをプロジェクトに昇格させます（詳細ペイン・Inbox 処理モードの「プロジェクト化」）。
+// フォームの first_action があれば、それを最初の Next Action として作ります。
+// クライアントには itemPromoted イベントで、開くプロジェクトと詳細ペインに出すアイテムを知らせます。
+func (h *Handler) ConvertItemToProject(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		http.Error(w, "Invalid item ID", http.StatusBadRequest)
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	projectID, firstActionID, kept, err := db.ConvertItemToProject(h.DB, id, r.FormValue("first_action"))
+	if errors.Is(err, sql.ErrNoRows) {
+		http.Error(w, "Item not found", http.StatusNotFound)
+		return
+	}
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	// 詳細ペインには最初の Next Action、なければ資料として残した元のアイテムを出す（どちらもなければ閉じる）
+	openItemID := firstActionID
+	if openItemID == 0 && kept {
+		openItemID = id
+	}
+	msg := "プロジェクトを作成しました"
+	if firstActionID == 0 {
+		msg += "。最初の Next Action を追加してください"
+	}
+	h.TriggerJSON(w, map[string]any{
+		"projectChanged": true,
+		"itemChanged":    true,
+		"itemPromoted": map[string]any{
+			"projectId":  projectID,
+			"openItemId": openItemID,
+		},
+		"showToast": url.QueryEscape(msg),
+	})
 	w.WriteHeader(http.StatusOK)
 }
 

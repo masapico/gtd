@@ -722,6 +722,73 @@ func CreateProject(db *sql.DB, p *model.Project) (int64, error) {
 	return res.LastInsertId()
 }
 
+// ConvertItemToProject はアイテムをプロジェクトに昇格させます（1 トランザクション）。
+//   - アイテムのタイトルをプロジェクト名、本文を説明にした進行中プロジェクトを作る
+//   - firstAction が空でなければ、その名前の Next Action をプロジェクトに作る
+//   - 元のアイテムは、本文か添付があれば資料（reference）としてプロジェクトに移し、なければ削除する
+//
+// 戻り値は作成したプロジェクトの ID、最初の Next Action の ID（作らなければ 0）、元のアイテムを残したかです。
+func ConvertItemToProject(database *sql.DB, itemID int64, firstAction string) (projectID, firstActionID int64, kept bool, err error) {
+	it, err := GetItemByID(database, itemID)
+	if err != nil {
+		return 0, 0, false, err
+	}
+
+	tx, err := database.Begin()
+	if err != nil {
+		return 0, 0, false, err
+	}
+	defer func() {
+		if err != nil {
+			_ = tx.Rollback()
+		}
+	}()
+
+	res, err := tx.Exec(`INSERT INTO projects (name, description, status, type) VALUES (?, ?, 'active', 'parallel')`,
+		it.Title, strings.TrimSpace(it.Body))
+	if err != nil {
+		return 0, 0, false, err
+	}
+	if projectID, err = res.LastInsertId(); err != nil {
+		return 0, 0, false, err
+	}
+
+	order := 1
+	if firstAction = strings.TrimSpace(firstAction); firstAction != "" {
+		res, err = tx.Exec(`INSERT INTO items (project_id, title, body, status, recurrence, sort_order) VALUES (?, ?, '', 'next', 'none', ?)`,
+			projectID, firstAction, order)
+		if err != nil {
+			return 0, 0, false, err
+		}
+		if firstActionID, err = res.LastInsertId(); err != nil {
+			return 0, 0, false, err
+		}
+		// 元のアイテムのコンテキストは最初の Next Action に引き継ぐ
+		for _, c := range it.Contexts {
+			if _, err = tx.Exec(`INSERT OR IGNORE INTO item_contexts (item_id, context_id) VALUES (?, ?)`, firstActionID, c.ID); err != nil {
+				return 0, 0, false, err
+			}
+		}
+		order++
+	}
+
+	kept = strings.TrimSpace(it.Body) != "" || it.AttachCount > 0
+	if kept {
+		_, err = tx.Exec(`UPDATE items SET project_id = ?, sort_order = ?, `+statusTransitionSet+`, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+			slices.Concat([]any{projectID, order}, statusTransitionArgs("reference"), []any{itemID})...)
+	} else {
+		_, err = tx.Exec(`DELETE FROM items WHERE id = ?`, itemID)
+	}
+	if err != nil {
+		return 0, 0, false, err
+	}
+
+	if err = tx.Commit(); err != nil {
+		return 0, 0, false, err
+	}
+	return projectID, firstActionID, kept, nil
+}
+
 // UpdateProject はプロジェクト情報を更新します
 func UpdateProject(db *sql.DB, p *model.Project) error {
 	typeClause := ""

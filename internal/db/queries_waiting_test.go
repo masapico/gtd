@@ -105,3 +105,50 @@ func TestWaitingViewSortsOldestFirst(t *testing.T) {
 		t.Fatalf("waiting order = %+v, want older first", items)
 	}
 }
+
+func TestConvertItemToProject(t *testing.T) {
+	database := openReorderTestDB(t)
+	ctx, _ := db.FindOrCreateContext(database, "#PC")
+
+	// 本文のあるアイテム: 資料としてプロジェクトに残り、コンテキストは最初の Next Action に引き継ぐ
+	id, _ := db.CreateItem(database, &model.Item{Title: "社内勉強会を開く", Body: "候補日: 1/20", Status: "inbox", Contexts: []model.Context{*ctx}})
+	pid, firstID, kept, err := db.ConvertItemToProject(database, id, "  会議室を押さえる ")
+	if err != nil {
+		t.Fatalf("ConvertItemToProject failed: %v", err)
+	}
+	if !kept || firstID == 0 {
+		t.Fatalf("kept=%v firstID=%d", kept, firstID)
+	}
+	p, _ := db.GetProjectByID(database, pid)
+	if p.Name != "社内勉強会を開く" || p.Description != "候補日: 1/20" || p.Status != "active" {
+		t.Fatalf("project = %+v", p)
+	}
+	first, _ := db.GetItemByID(database, firstID)
+	if first.Title != "会議室を押さえる" || first.Status != "next" || first.ProjectID == nil || *first.ProjectID != pid || !first.HasContext(ctx.ID) {
+		t.Fatalf("first action = %+v", first)
+	}
+	orig, _ := db.GetItemByID(database, id)
+	if orig.Status != "reference" || orig.ProjectID == nil || *orig.ProjectID != pid {
+		t.Fatalf("original item = %+v", orig)
+	}
+
+	// 本文も添付もないアイテム・最初の行動なし: 元のアイテムは消え、空のプロジェクトだけができる
+	id2, _ := db.CreateItem(database, &model.Item{Title: "引っ越し", Status: "next"})
+	pid2, firstID2, kept2, err := db.ConvertItemToProject(database, id2, "")
+	if err != nil || kept2 || firstID2 != 0 || pid2 == 0 {
+		t.Fatalf("pid=%d first=%d kept=%v err=%v", pid2, firstID2, kept2, err)
+	}
+	if _, err := db.GetItemByID(database, id2); err == nil {
+		t.Fatalf("empty original item should be deleted")
+	}
+
+	// 存在しないアイテムはエラーで、プロジェクトも作らない
+	before, _ := db.GetProjects(database, "")
+	if _, _, _, err := db.ConvertItemToProject(database, 9999, "x"); err == nil {
+		t.Fatalf("expected error for missing item")
+	}
+	after, _ := db.GetProjects(database, "")
+	if len(after) != len(before) {
+		t.Fatalf("project created for missing item")
+	}
+}
