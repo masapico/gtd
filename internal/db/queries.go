@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -203,6 +204,9 @@ func GetItems(db *sql.DB, filter model.ItemFilter) ([]model.Item, error) {
 	case "scheduled":
 		// 期日昇順（期限切れ→今日→未来）、期日なしの開始日待ちタスクは後方で開始日昇順
 		orderBy = "CASE WHEN i.due_date IS NOT NULL AND i.due_date != '' THEN 0 ELSE 1 END, i.due_date ASC, i.start_date ASC, i.created_at ASC"
+	case "waiting":
+		// 長く待っているもの（催促の候補）から
+		orderBy = "COALESCE(i.waiting_since, i.updated_at) ASC, i.id ASC"
 	case "done":
 		// 完了日時の新しい順（完了後にメモを直しても並びが変わらないように updated_at は使わない）
 		orderBy = "COALESCE(i.completed_at, i.updated_at) DESC, i.id DESC"
@@ -223,6 +227,7 @@ func GetItems(db *sql.DB, filter model.ItemFilter) ([]model.Item, error) {
 			i.title, COALESCE(i.body, '') AS body, i.status, 
 			i.sort_order, COALESCE(s.is_blocked, 0) AS is_blocked,
 			i.start_date, i.due_date, i.recurrence, i.last_reviewed_at, i.completed_at, COALESCE(i.prev_status, ''),
+			COALESCE(i.waiting_on, ''), i.waiting_since,
 			i.created_at, i.updated_at,
 			(SELECT COUNT(*) FROM attachments a WHERE a.item_id = i.id) AS attach_count
 		FROM items i
@@ -247,12 +252,14 @@ func GetItems(db *sql.DB, filter model.ItemFilter) ([]model.Item, error) {
 		var dDate sql.NullString
 		var lRev sql.NullTime
 		var cAt sql.NullTime
+		var wSince sql.NullTime
 
 		err := rows.Scan(
 			&it.ID, &pID, &it.ProjectName,
 			&it.Title, &it.Body, &it.Status,
 			&it.SortOrder, &it.IsBlocked,
 			&sDate, &dDate, &it.Recurrence, &lRev, &cAt, &it.PrevStatus,
+			&it.WaitingOn, &wSince,
 			&it.CreatedAt, &it.UpdatedAt,
 			&it.AttachCount,
 		)
@@ -261,6 +268,9 @@ func GetItems(db *sql.DB, filter model.ItemFilter) ([]model.Item, error) {
 		}
 		if cAt.Valid {
 			it.CompletedAt = &cAt.Time
+		}
+		if wSince.Valid {
+			it.WaitingSince = &wSince.Time
 		}
 
 		if pID.Valid {
@@ -314,6 +324,7 @@ func GetItemByID(db *sql.DB, id int64) (*model.Item, error) {
 			i.title, COALESCE(i.body, '') AS body, i.status, 
 			i.sort_order, COALESCE(s.is_blocked, 0) AS is_blocked,
 			i.start_date, i.due_date, i.recurrence, i.last_reviewed_at, i.completed_at, COALESCE(i.prev_status, ''),
+			COALESCE(i.waiting_on, ''), i.waiting_since,
 			i.created_at, i.updated_at
 		FROM items i
 		LEFT JOIN projects p ON i.project_id = p.id
@@ -327,12 +338,14 @@ func GetItemByID(db *sql.DB, id int64) (*model.Item, error) {
 	var dDate sql.NullString
 	var lRev sql.NullTime
 	var cAt sql.NullTime
+	var wSince sql.NullTime
 
 	err := row.Scan(
 		&it.ID, &pID, &it.ProjectName,
 		&it.Title, &it.Body, &it.Status,
 		&it.SortOrder, &it.IsBlocked,
 		&sDate, &dDate, &it.Recurrence, &lRev, &cAt, &it.PrevStatus,
+		&it.WaitingOn, &wSince,
 		&it.CreatedAt, &it.UpdatedAt,
 	)
 	if err != nil {
@@ -340,6 +353,9 @@ func GetItemByID(db *sql.DB, id int64) (*model.Item, error) {
 	}
 	if cAt.Valid {
 		it.CompletedAt = &cAt.Time
+	}
+	if wSince.Valid {
+		it.WaitingSince = &wSince.Time
 	}
 
 	if pID.Valid {
@@ -413,9 +429,9 @@ func CreateItem(db *sql.DB, item *model.Item) (int64, error) {
 	}
 
 	res, err := db.Exec(`
-		INSERT INTO items (project_id, title, body, status, start_date, due_date, recurrence, sort_order)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-	`, item.ProjectID, item.Title, item.Body, item.Status, item.StartDate, item.DueDate, item.Recurrence, item.SortOrder)
+		INSERT INTO items (project_id, title, body, status, start_date, due_date, recurrence, sort_order, waiting_on, waiting_since)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULLIF(?, ''), CASE WHEN ? = 'waiting' THEN CURRENT_TIMESTAMP END)
+	`, item.ProjectID, item.Title, item.Body, item.Status, item.StartDate, item.DueDate, item.Recurrence, item.SortOrder, item.WaitingOn, item.Status)
 	if err != nil {
 		return 0, err
 	}
@@ -453,25 +469,50 @@ func UpdateItem(db *sql.DB, item *model.Item) error {
 		}
 	}
 
+	// WaitingOnSet が false（フォームに相手欄がない）のときは相手を変更しない
+	var waitingOn any
+	if item.WaitingOnSet {
+		waitingOn = strings.TrimSpace(item.WaitingOn)
+	}
+
 	_, err := db.Exec(`
 		UPDATE items
 		SET project_id = ?, title = ?, body = ?, start_date = ?, due_date = ?, recurrence = ?,
+		    waiting_on = COALESCE(?, waiting_on),
 		    sort_order = CASE WHEN ? > 0 THEN ? ELSE sort_order END,
 		    `+statusTransitionSet+`,
 		    updated_at = CURRENT_TIMESTAMP
 		WHERE id = ?
-	`, item.ProjectID, item.Title, item.Body, item.StartDate, item.DueDate, item.Recurrence, item.SortOrder, item.SortOrder,
-		item.Status, item.Status, item.Status, item.ID)
+	`, slices.Concat(
+		[]any{item.ProjectID, item.Title, item.Body, item.StartDate, item.DueDate, item.Recurrence, waitingOn, item.SortOrder, item.SortOrder},
+		statusTransitionArgs(item.Status),
+		[]any{item.ID},
+	)...)
 	return err
 }
 
-// statusTransitionSet は status を更新する UPDATE 文の SET 句に加える完了日時・完了前ステータスの記録です。
-// 新しい status を 3 回バインドして使います（SET 句の右辺の status は更新前の値を指す）。
+// statusTransitionSet は status を更新する UPDATE 文の SET 句に加える、ステータス遷移に伴う記録です。
+// 新しい status は statusTransitionArgs でプレースホルダの数だけバインドします（SET 句の右辺の status は更新前の値を指す）。
 //   - 他のステータス → done: completed_at に現在日時、prev_status に完了前のステータスを記録
 //   - done → 他のステータス: completed_at を消す
+//   - 他のステータス → waiting: waiting_since に現在日時を記録（waiting のまま・done から戻したときは元の日時を保つ）
+//   - waiting / done 以外へ: waiting_since を消す（done は「元に戻す」で waiting に戻れるよう保持する）
 const statusTransitionSet = `completed_at = CASE WHEN ? = 'done' THEN CASE WHEN status = 'done' THEN completed_at ELSE CURRENT_TIMESTAMP END ELSE NULL END,
 		    prev_status = CASE WHEN ? = 'done' AND status != 'done' THEN status ELSE prev_status END,
+		    waiting_since = CASE
+		        WHEN ? = 'waiting' THEN CASE WHEN status IN ('waiting', 'done') AND waiting_since IS NOT NULL THEN waiting_since ELSE CURRENT_TIMESTAMP END
+		        WHEN ? = 'done' THEN waiting_since
+		        ELSE NULL END,
 		    status = ?`
+
+// statusTransitionArgs は statusTransitionSet のプレースホルダすべてに newStatus を割り当てる引数列を返します
+func statusTransitionArgs(newStatus string) []any {
+	args := make([]any, strings.Count(statusTransitionSet, "?"))
+	for i := range args {
+		args[i] = newStatus
+	}
+	return args
+}
 
 // StatusUndone は「完了を取り消して完了前のステータスへ戻す」ことを表す、UpdateItemStatus 専用の指定値です
 const StatusUndone = "undone"
@@ -529,13 +570,38 @@ func UpdateItemStatus(db *sql.DB, id int64, newStatus string) (*model.Item, erro
 		UPDATE items
 		SET `+statusTransitionSet+`, updated_at = CURRENT_TIMESTAMP
 		WHERE id = ?
-	`, newStatus, newStatus, newStatus, id)
+	`, append(statusTransitionArgs(newStatus), id)...)
 	if err != nil {
 		return nil, err
 	}
 
 	it.Status = newStatus
 	return it, nil
+}
+
+// GetWaitingPeople は Waiting For の相手として使われた名前を、最近使った順に最大 limit 件返します
+func GetWaitingPeople(db *sql.DB, limit int) ([]string, error) {
+	rows, err := db.Query(`
+		SELECT waiting_on FROM items
+		WHERE waiting_on IS NOT NULL AND waiting_on != ''
+		GROUP BY waiting_on
+		ORDER BY MAX(updated_at) DESC
+		LIMIT ?
+	`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var names []string
+	for rows.Next() {
+		var n string
+		if err := rows.Scan(&n); err != nil {
+			return nil, err
+		}
+		names = append(names, n)
+	}
+	return names, rows.Err()
 }
 
 // DeleteItem はアイテムを削除します（カスケードにより関連Context・Attachmentレコードも削除）

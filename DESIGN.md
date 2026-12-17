@@ -43,6 +43,8 @@ CREATE TABLE items (
     last_reviewed_at DATETIME,
     completed_at DATETIME, -- done になった日時（done 以外では NULL）。Done ビューの区切りと並び順に使う
     prev_status TEXT, -- done になる直前のステータス。チェックを外したとき（status=undone）の戻し先
+    waiting_on TEXT, -- Waiting For の相手（Smart Add の @相手 または詳細ペインで入力）。waiting 以外へ移しても残す
+    waiting_since DATETIME, -- waiting になった日時。経過日数の表示と 7 日超の強調に使う。waiting / done 以外へ移すと NULL（done は元に戻せるよう保持）
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );

@@ -16,6 +16,7 @@ func TestParse(t *testing.T) {
 		wantContexts  []string
 		wantStartDate *string
 		wantDueDate   *string
+		wantWaiting   string
 	}{
 		{
 			name:          "Pure title without syntax",
@@ -114,12 +115,24 @@ func TestParse(t *testing.T) {
 			wantDueDate:   nil,
 		},
 		{
-			name:          "Ignored @ symbol for future expansion",
+			name:          "@ sets waiting-on person",
 			input:         "連絡する @山田太郎 #連絡 ^today",
-			wantTitle:     "連絡する @山田太郎",
+			wantTitle:     "連絡する",
 			wantContexts:  []string{"#連絡"},
 			wantStartDate: nil,
 			wantDueDate:   new("2026-10-24"),
+			wantWaiting:   "山田太郎",
+		},
+		{
+			name:        "Full-width ＠ and only the first @ is used",
+			input:       "見積もり回答 ＠経理部 @部長",
+			wantTitle:   "見積もり回答 @部長",
+			wantWaiting: "経理部",
+		},
+		{
+			name:      "Lone @ and email addresses stay in the title",
+			input:     "メール送る foo@example.com @",
+			wantTitle: "メール送る foo@example.com @",
 		},
 	}
 
@@ -148,6 +161,9 @@ func TestParse(t *testing.T) {
 			}
 			if got.DueDate != nil && tt.wantDueDate != nil && *got.DueDate != *tt.wantDueDate {
 				t.Errorf("DueDate = %q, want %q", *got.DueDate, *tt.wantDueDate)
+			}
+			if got.WaitingOn != tt.wantWaiting {
+				t.Errorf("WaitingOn = %q, want %q", got.WaitingOn, tt.wantWaiting)
 			}
 		})
 	}

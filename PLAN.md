@@ -35,7 +35,7 @@
 ### UI/UX 改善 Phase 2（Clarify / Engage の強化）— 未着手
 - [ ] Inbox 処理モード（1件ずつ GTD の判断フローで振り分け：2分ルール / Next / 委任 / 日付 / プロジェクト化 / 資料 / いつか / ゴミ箱）
 - [ ] アイテムからのプロジェクト化（最初の Next Action の入力を促す）
-- [ ] Waiting For に相手（`waiting_on`）と開始日時（`waiting_since`）を追加し、経過日数を表示
+- [x] Waiting For に相手（`waiting_on`）と開始日時（`waiting_since`）を追加し、経過日数を表示（カードに「相手・N日」、7 日超で強調、Waiting ビューは長く待っている順、Smart Add の `@相手` で Waiting として登録、相手欄に過去の相手を候補表示）
 - [ ] Next Actions の「すべて」表示をコンテキスト別グルーピングに
 
 ### UI/UX 改善 Phase 3（週次レビューの強化）— 未着手

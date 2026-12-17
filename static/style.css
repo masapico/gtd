@@ -1562,6 +1562,26 @@ input[type="checkbox"]:focus-visible {
   font-weight: 600;
 }
 
+/* Waiting For: 相手と経過日数。督促の目安を過ぎたら強調 */
+.tag-waiting {
+  background-color: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+}
+.tag-waiting.is-overdue {
+  background-color: var(--gtd-amber-100);
+  color: var(--gtd-amber-800);
+  font-weight: 600;
+}
+.waiting-since-note {
+  margin-top: 6px;
+  font-size: 0.75rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+.waiting-since-note.is-overdue {
+  color: var(--gtd-amber-800);
+  font-weight: 600;
+}
+
 .tag-attach {
   background-color: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-on-surface-variant);

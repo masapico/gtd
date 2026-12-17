@@ -77,8 +77,11 @@ type Item struct {
 	DueDate        *string      `json:"due_date"`
 	Recurrence     string       `json:"recurrence"` // 'none', 'daily', 'weekdays', 'weekly', 'monthly', 'yearly'
 	LastReviewedAt *time.Time   `json:"last_reviewed_at"`
-	CompletedAt    *time.Time   `json:"completed_at"` // done になった日時（done 以外では nil）
-	PrevStatus     string       `json:"prev_status"`  // done になる直前のステータス（チェックを外したときの戻し先）
+	CompletedAt    *time.Time   `json:"completed_at"`  // done になった日時（done 以外では nil）
+	PrevStatus     string       `json:"prev_status"`   // done になる直前のステータス（チェックを外したときの戻し先）
+	WaitingOn      string       `json:"waiting_on"`    // Waiting For の相手（誰を待っているか）
+	WaitingSince   *time.Time   `json:"waiting_since"` // Waiting For になった日時（waiting / done 以外では nil）
+	WaitingOnSet   bool         `json:"-"`             // UpdateItem で WaitingOn を書き込むか（フォームに相手欄があったか）
 	CreatedAt      time.Time    `json:"created_at"`
 	UpdatedAt      time.Time    `json:"updated_at"`
 	Contexts       []Context    `json:"contexts"`
@@ -296,6 +299,50 @@ func CalculateDueDisplay(t, now time.Time) string {
 		}
 		return t.Format("2006年1月2日")
 	}
+}
+
+// WaitingOverdueDays はこの日数を過ぎた Waiting For を督促の目安として強調表示します
+const WaitingOverdueDays = 7
+
+// WaitingDays は Waiting For になってからの経過日数（暦日）を返します。記録がなければ -1 です。
+func (i Item) WaitingDays() int {
+	return CalculateWaitingDays(i.WaitingSince, time.Now())
+}
+
+// CalculateWaitingDays は基準時刻 now に対する since からの経過日数（ローカルの暦日）を算出します
+func CalculateWaitingDays(since *time.Time, now time.Time) int {
+	if since == nil {
+		return -1
+	}
+	s := since.In(time.Local)
+	n := now.In(time.Local)
+	sinceZero := time.Date(s.Year(), s.Month(), s.Day(), 0, 0, 0, 0, time.Local)
+	todayZero := time.Date(n.Year(), n.Month(), n.Day(), 0, 0, 0, 0, time.Local)
+	days := int(math.Round(todayZero.Sub(sinceZero).Hours() / 24.0))
+	return max(days, 0)
+}
+
+// WaitingDisplay はカードに出す「相手・経過日数」の表示文字列を返します（例: 山田さん・5日）
+func (i Item) WaitingDisplay() string {
+	if i.Status != "waiting" {
+		return ""
+	}
+	var parts []string
+	if i.WaitingOn != "" {
+		parts = append(parts, i.WaitingOn)
+	}
+	switch d := i.WaitingDays(); {
+	case d == 0:
+		parts = append(parts, "今日から")
+	case d > 0:
+		parts = append(parts, fmt.Sprintf("%d日", d))
+	}
+	return strings.Join(parts, "・")
+}
+
+// IsWaitingOverdue は Waiting For のまま WaitingOverdueDays を超えたか（督促の目安）を返します
+func (i Item) IsWaitingOverdue() bool {
+	return i.Status == "waiting" && i.WaitingDays() > WaitingOverdueDays
 }
 
 // DueTooltip はマウスホバー時に表示する完全な期日詳細文字列を返します

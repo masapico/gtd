@@ -158,6 +158,29 @@
         <input id="detail-title" name="title" class="form-input detail-title-input" type="text" value="{{.Item.Title}}" placeholder="タスク名を入力... (#タグ ^期日 も利用可能)" required autocomplete="off">
       </div>
 
+      {{if eq .Item.Status "waiting"}}
+      <!-- Waiting For: 誰を待っているか -->
+      <div class="form-group">
+        <label class="form-label" for="detail-waiting-on">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+            <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+          </svg>
+          <span>待っている相手</span>
+          <span style="font-size: 0.7rem; color: var(--md-sys-color-outline); font-weight: normal;">(@相手)</span>
+        </label>
+        <input id="detail-waiting-on" name="waiting_on" class="form-input" type="text" value="{{.Item.WaitingOn}}"
+               placeholder="例: 山田さん、経理部" autocomplete="off" list="detail-waiting-people">
+        <datalist id="detail-waiting-people">
+          {{range .WaitingPeople}}<option value="{{.}}">{{end}}
+        </datalist>
+        {{if ge .Item.WaitingDays 0}}
+          <div class="waiting-since-note {{if .Item.IsWaitingOverdue}}is-overdue{{end}}">
+            {{if eq .Item.WaitingDays 0}}今日から待っています{{else}}{{.Item.WaitingDays}}日前から待っています{{end}}{{if .Item.IsWaitingOverdue}} — 催促を検討{{end}}
+          </div>
+        {{end}}
+      </div>
+      {{end}}
+
       <!-- Project -->
       <div class="form-group">
         <label class="form-label" for="detail-project">

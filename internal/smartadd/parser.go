@@ -15,6 +15,7 @@ type ParsedTask struct {
 	Contexts   []string // 例: ["#PC", "#会議"]
 	StartDate  *string  // YYYY-MM-DD (開始日 ~)
 	DueDate    *string  // YYYY-MM-DD (期日 ^)
+	WaitingOn  string   // 待っている相手 (@名前)。指定があれば Waiting For として登録する
 }
 
 var (
@@ -22,6 +23,7 @@ var (
 	fullWidthReplacer = strings.NewReplacer(
 		"＃", "#",
 		"＾", "^",
+		"＠", "@",
 		"〜", "~",
 		"～", "~", // 波ダッシュ
 		"　", " ", // 全角スペースを半角スペースへ
@@ -33,7 +35,7 @@ var (
 	plusDaysRegex  = regexp.MustCompile(`^\+(\d+)([dw])$`)
 )
 
-// Parse は入力文字列から期日（^）、開始日（~）、コンテキスト（#）を抽出し、クリーンなタイトルと属性を返します
+// Parse は入力文字列から期日（^）、開始日（~）、コンテキスト（#）、待っている相手（@）を抽出し、クリーンなタイトルと属性を返します
 func Parse(input string, now time.Time) ParsedTask {
 	normalized := fullWidthReplacer.Replace(input)
 	tokens := strings.Fields(normalized)
@@ -42,6 +44,7 @@ func Parse(input string, now time.Time) ParsedTask {
 	var contexts []string
 	var startDate *string
 	var dueDate *string
+	var waitingOn string
 
 	for _, token := range tokens {
 		// 1. 期日判定 (^)
@@ -79,6 +82,12 @@ func Parse(input string, now time.Time) ParsedTask {
 			continue
 		}
 
+		// 4. 待っている相手 (@)。複数あれば最初のものを使い、残りはタイトルに残す
+		if strings.HasPrefix(token, "@") && len(token) > 1 && waitingOn == "" {
+			waitingOn = strings.TrimPrefix(token, "@")
+			continue
+		}
+
 		// それ以外はタイトルトークン
 		titleTokens = append(titleTokens, token)
 	}
@@ -94,6 +103,7 @@ func Parse(input string, now time.Time) ParsedTask {
 		Contexts:   contexts,
 		StartDate:  startDate,
 		DueDate:    dueDate,
+		WaitingOn:  waitingOn,
 	}
 }
 

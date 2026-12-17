@@ -145,6 +145,17 @@ func migrateSchema(db *sql.DB) error {
 	if err := addColumnIfNotExists(db, "items", "prev_status", "TEXT"); err != nil {
 		return err
 	}
+	// Waiting For の相手と開始日時（経過日数の表示と督促の目安に使う）
+	if err := addColumnIfNotExists(db, "items", "waiting_on", "TEXT"); err != nil {
+		return err
+	}
+	if err := addColumnIfNotExists(db, "items", "waiting_since", "DATETIME"); err != nil {
+		return err
+	}
+	// 既存の Waiting For は最終更新日時から待っているとみなす
+	if _, err := db.Exec("UPDATE items SET waiting_since = updated_at WHERE status = 'waiting' AND waiting_since IS NULL;"); err != nil {
+		return err
+	}
 	// 既存の完了済みアイテムは最終更新日時を完了日時とみなす
 	if _, err := db.Exec("UPDATE items SET completed_at = updated_at WHERE status = 'done' AND completed_at IS NULL;"); err != nil {
 		return err

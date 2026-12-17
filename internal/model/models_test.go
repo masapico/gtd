@@ -189,3 +189,41 @@ func TestItemIsDeferred(t *testing.T) {
 		t.Errorf("expected itemToday not to be deferred")
 	}
 }
+
+func TestCalculateWaitingDays(t *testing.T) {
+	now := time.Date(2026, 12, 17, 9, 0, 0, 0, time.Local)
+	at := func(y int, m time.Month, d, h int) *time.Time {
+		tm := time.Date(y, m, d, h, 0, 0, 0, time.Local)
+		return &tm
+	}
+	cases := []struct {
+		since *time.Time
+		want  int
+	}{
+		{nil, -1},
+		{at(2026, 12, 17, 8), 0},
+		{at(2026, 12, 16, 23), 1}, // 暦日で数える（24 時間未満でも前日なら 1 日）
+		{at(2026, 12, 9, 12), 8},
+		{at(2026, 12, 18, 0), 0}, // 未来の値は 0 に丸める
+	}
+	for _, c := range cases {
+		if got := model.CalculateWaitingDays(c.since, now); got != c.want {
+			t.Errorf("CalculateWaitingDays(%v) = %d, want %d", c.since, got, c.want)
+		}
+	}
+}
+
+func TestWaitingDisplay(t *testing.T) {
+	since := time.Now().AddDate(0, 0, -9)
+	it := model.Item{Status: "waiting", WaitingOn: "山田さん", WaitingSince: &since}
+	if got := it.WaitingDisplay(); got != "山田さん・9日" {
+		t.Errorf("WaitingDisplay = %q", got)
+	}
+	if !it.IsWaitingOverdue() {
+		t.Errorf("9 days should be overdue")
+	}
+	it.Status = "next"
+	if it.WaitingDisplay() != "" || it.IsWaitingOverdue() {
+		t.Errorf("non-waiting items should not show waiting info")
+	}
+}

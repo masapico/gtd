@@ -19,6 +19,8 @@ type ItemDetailData struct {
 	Item        *model.Item
 	AllProjects []model.Project
 	AllContexts []model.Context
+	// WaitingPeople は過去に Waiting For の相手として入力した名前（相手欄の入力候補）
+	WaitingPeople []string
 }
 
 // CreateItem は新規アイテムを作成します（Quick Capture、Projectビュー、レビュー画面）
@@ -44,6 +46,10 @@ func (h *Handler) CreateItem(w http.ResponseWriter, r *http.Request) {
 	status := r.FormValue("status")
 	if status == "" {
 		status = "inbox"
+	}
+	// @相手 の指定があれば Waiting For として登録する
+	if parsed.WaitingOn != "" {
+		status = "waiting"
 	}
 
 	var pID *int64
@@ -92,6 +98,7 @@ func (h *Handler) CreateItem(w http.ResponseWriter, r *http.Request) {
 		DueDate:    pDueDate,
 		Recurrence: recurrence,
 		Contexts:   itemContexts,
+		WaitingOn:  parsed.WaitingOn,
 	}
 
 	_, err := db.CreateItem(h.DB, item)
@@ -112,6 +119,9 @@ func (h *Handler) CreateItem(w http.ResponseWriter, r *http.Request) {
 // captureToastMessage は登録結果（ステータス・タイトル・Context・日付）を1行の通知文にまとめます
 func captureToastMessage(item *model.Item) string {
 	parts := []string{item.StatusLabel() + " に追加: " + item.Title}
+	if item.WaitingOn != "" {
+		parts = append(parts, "相手 "+item.WaitingOn)
+	}
 	for _, c := range item.Contexts {
 		parts = append(parts, c.Name)
 	}
@@ -155,6 +165,9 @@ func (h *Handler) GetItemDetail(w http.ResponseWriter, r *http.Request) {
 		Item:        item,
 		AllProjects: allProjects,
 		AllContexts: allContexts,
+	}
+	if item.Status == "waiting" {
+		data.WaitingPeople, _ = db.GetWaitingPeople(h.DB, 50)
 	}
 
 	h.Render(w, "item_detail.html", data)
@@ -229,15 +242,27 @@ func (h *Handler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 		status = "inbox"
 	}
 
+	_, waitingOnSet := r.Form["waiting_on"]
+	waitingOn := r.FormValue("waiting_on")
+	// タイトルに @相手 を書いたら Waiting For にして相手を設定する
+	if parsed.WaitingOn != "" {
+		syntaxDetected = true
+		status = "waiting"
+		waitingOn = parsed.WaitingOn
+		waitingOnSet = true
+	}
+
 	item := &model.Item{
-		ID:         id,
-		ProjectID:  pID,
-		Title:      title,
-		Body:       r.FormValue("body"),
-		Status:     status,
-		StartDate:  pStartDate,
-		DueDate:    pDueDate,
-		Recurrence: recurrence,
+		ID:           id,
+		ProjectID:    pID,
+		Title:        title,
+		Body:         r.FormValue("body"),
+		Status:       status,
+		StartDate:    pStartDate,
+		DueDate:      pDueDate,
+		Recurrence:   recurrence,
+		WaitingOn:    waitingOn,
+		WaitingOnSet: waitingOnSet,
 	}
 
 	if err := db.UpdateItem(h.DB, item); err != nil {
