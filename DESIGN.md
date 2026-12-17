@@ -190,6 +190,13 @@ CREATE TABLE trigger\_prompts (
   - `type = 'path'` の項目には **「開く」ボタン**（`hx-post="/attachments/{id}/open"` でGoサーバー側がエクスプローラーや関連付けアプリを起動）と **「パスをコピー」ボタン** を配置。  
   - **スクリーンショット貼り付け**: 詳細ペイン表示中に `Ctrl + V` を押すと、クリップボード内の画像データを検知して `POST /items/{id}/paste-image` へ自動送信。`./data/images/` に保存し、サムネイル一覧に即座に追加する。
 
+### 3.5 見た目のルール（文字サイズ・配色）
+
+- **文字サイズ**: 小さい文字は `style.css` の `:root` にある 4 段階のトークンに揃える。`--fs-2xs`（0.72rem、下限）/ `--fs-xs`（0.75rem）/ `--fs-sm`（0.8rem）/ `--fs-md`（0.875rem）。これより小さい値は使わない。
+- **コントラスト**: バッジやタグの文字は、背景に対して 4.5:1 以上（WCAG AA）にする。補助テキストには `--md-sys-color-outline` ではなく `--md-sys-color-on-surface-variant` を使う（outline は罫線・あえて薄く見せる表示用）。
+- **期限バッジ**: 期限切れ = 赤（`--gtd-red-700` × error-container）、今日 = 琥珀（`--gtd-orange-800` × `--gtd-amber-100`）、近日 = 黄（`--gtd-amber-800` × `--gtd-yellow-50`、枠線付き）。オムニサーチの期限バッジも同じ配色にする。
+- **モーダル内のフォーム**: `.form-group` / `.form-label` のモーダル用スタイルは `.modal-dialog` の中に限定し、詳細ペインのスタイルを上書きしない。
+
 ---
 
 ## 4\. 週次レビュー機能（Get Clear → Get Current → Get Creative のウィザード）

@@ -127,6 +127,12 @@
 
   color-scheme: light;
 
+  /* Type scale（小さい文字はこの 4 段階に揃える。下限は --fs-2xs） */
+  --fs-2xs: 0.72rem;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8rem;
+  --fs-md: 0.875rem;
+
   /* Fonts */
   --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
@@ -463,7 +469,7 @@ input[type="checkbox"]:focus-visible {
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-shape-full);
   padding: 5px 12px;
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -498,13 +504,6 @@ input[type="checkbox"]:focus-visible {
 .topbar-icon-btn:hover {
   background-color: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-on-surface);
-}
-
-.shortcut-badge-sm {
-  font-size: 0.65rem;
-  padding: 1px 5px;
-  background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent);
-  border-radius: 4px;
 }
 
 .topbar-clock {
@@ -557,7 +556,7 @@ input[type="checkbox"]:focus-visible {
 /* 日付はツールチップへ移し、ヘッダーでは時刻のみを表示（Capture / 検索に幅を譲る） */
 .clock-date {
   display: none;
-  font-size: 0.66rem;
+  font-size: var(--fs-2xs);
   color: var(--md-sys-color-on-surface-variant);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   letter-spacing: 0.02em;
@@ -602,7 +601,7 @@ input[type="checkbox"]:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   padding: 2px 6px;
   border-radius: var(--md-shape-full);
@@ -720,7 +719,7 @@ input[type="checkbox"]:focus-visible {
   border: none;
   background: transparent;
   outline: none;
-  font-size: 0.88rem;
+  font-size: var(--fs-md);
   color: var(--md-sys-color-on-surface);
 }
 
@@ -764,7 +763,7 @@ input[type="checkbox"]:focus-visible {
   border: none;
   background: transparent;
   outline: none;
-  font-size: 0.88rem;
+  font-size: var(--fs-md);
   color: var(--md-sys-color-on-surface);
   min-width: 60px;
 }
@@ -858,7 +857,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .search-empty-desc {
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   margin-top: 4px;
   color: var(--md-sys-color-outline);
 }
@@ -869,17 +868,17 @@ input[type="checkbox"]:focus-visible {
   align-items: center;
   justify-content: space-between;
   padding: 8px 14px 4px 14px;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--md-sys-color-outline);
+  color: var(--md-sys-color-on-surface-variant);
   border-bottom: 1px solid var(--md-sys-color-surface-container-high);
   background-color: var(--md-sys-color-surface-container-low);
 }
 
 .search-section-badge {
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   background-color: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-on-surface-variant);
   padding: 1px 6px;
@@ -919,7 +918,7 @@ input[type="checkbox"]:focus-visible {
 
 /* Status Tag for Search Rows */
 .search-status-tag {
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   padding: 2px 7px;
   border-radius: var(--md-shape-xs);
@@ -960,7 +959,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .search-status-tag-micro {
-  font-size: 0.65rem;
+  font-size: var(--fs-2xs);
   padding: 1px 5px;
   border-radius: var(--md-shape-xs);
   text-transform: uppercase;
@@ -1006,7 +1005,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .search-row-title {
-  font-size: 0.88rem;
+  font-size: var(--fs-md);
   font-weight: 500;
   color: var(--md-sys-color-on-surface);
   white-space: nowrap;
@@ -1018,8 +1017,8 @@ input[type="checkbox"]:focus-visible {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.75rem;
-  color: var(--md-sys-color-outline);
+  font-size: var(--fs-xs);
+  color: var(--md-sys-color-on-surface-variant);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1029,7 +1028,7 @@ input[type="checkbox"]:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   border-radius: var(--md-shape-xs);
   padding: 1px 5px;
 }
@@ -1050,8 +1049,8 @@ input[type="checkbox"]:focus-visible {
 }
 
 .search-meta-badge.due-badge.due-today {
-  background-color: var(--gtd-red-100);
-  color: var(--gtd-red-700);
+  background-color: var(--gtd-amber-100);
+  color: var(--gtd-orange-800);
   font-weight: 600;
 }
 
@@ -1062,7 +1061,7 @@ input[type="checkbox"]:focus-visible {
 
 .search-attach-parent {
   color: var(--md-sys-color-on-surface-variant);
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
 }
 
 /* Direct Open Button for Path Attachments */
@@ -1071,7 +1070,7 @@ input[type="checkbox"]:focus-visible {
   align-items: center;
   gap: 4px;
   padding: 4px 8px;
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 500;
   background-color: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-primary);
@@ -1099,8 +1098,8 @@ input[type="checkbox"]:focus-visible {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.7rem;
-  color: var(--md-sys-color-outline);
+  font-size: var(--fs-2xs);
+  color: var(--md-sys-color-on-surface-variant);
 }
 
 .key-badge {
@@ -1109,22 +1108,12 @@ input[type="checkbox"]:focus-visible {
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-shape-xs);
   padding: 0 4px;
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-family: monospace;
 }
 
 .guide-text {
   margin-right: 6px;
-}
-
-.shortcut-badge {
-  font-size: 0.72rem;
-  background-color: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface-variant);
-  padding: 2px 6px;
-  border-radius: var(--md-shape-xs);
-  font-family: monospace;
-  border: 1px solid var(--md-sys-color-outline-variant);
 }
 
 /* ==========================================================================
@@ -1156,11 +1145,11 @@ input[type="checkbox"]:focus-visible {
 }
 
 .sidebar-section-title {
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: var(--md-sys-color-outline);
+  color: var(--md-sys-color-on-surface-variant);
   padding: 2px 6px 4px 6px;
   display: flex;
   align-items: center;
@@ -1177,7 +1166,7 @@ input[type="checkbox"]:focus-visible {
   text-decoration: none;
   cursor: pointer;
   transition: all 0.15s ease;
-  font-size: 0.84rem;
+  font-size: var(--fs-md);
   margin-bottom: 1px;
 }
 
@@ -1207,7 +1196,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .badge {
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   padding: 1px 6px;
   border-radius: var(--md-shape-full);
@@ -1255,7 +1244,7 @@ input[type="checkbox"]:focus-visible {
   background-color: var(--md-sys-color-surface-container);
   border: 1px solid var(--md-sys-color-outline-variant);
   color: var(--md-sys-color-on-surface-variant);
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   text-decoration: none;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -1265,13 +1254,13 @@ input[type="checkbox"]:focus-visible {
   color: var(--md-sys-color-on-surface);
 }
 .sidebar-context-chip .chip-count {
-  font-size: 0.68rem;
-  color: var(--md-sys-color-outline);
+  font-size: var(--fs-2xs);
+  color: var(--md-sys-color-on-surface-variant);
 }
 
 .compact-project {
   padding: 3px 6px;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
 }
 
 .sidebar-projects-list {
@@ -1290,7 +1279,7 @@ input[type="checkbox"]:focus-visible {
   flex: 1;
   min-width: 0;
   padding: 3px 6px;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-shape-xs);
   background: var(--md-sys-color-surface-container-lowest);
@@ -1298,7 +1287,7 @@ input[type="checkbox"]:focus-visible {
 }
 .mini-add-btn {
   padding: 3px 6px;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   background: var(--md-sys-color-surface-container-high);
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-shape-xs);
@@ -1332,7 +1321,7 @@ input[type="checkbox"]:focus-visible {
   min-width: 0;
   height: 24px;
   padding: 1px 6px;
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-family: inherit;
   color: var(--md-sys-color-on-surface);
   background-color: var(--md-sys-color-surface-container-lowest);
@@ -1412,7 +1401,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .content-description {
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   overflow-wrap: anywhere;
   color: var(--md-sys-color-on-surface-variant);
   margin-top: 2px;
@@ -1437,7 +1426,7 @@ input[type="checkbox"]:focus-visible {
   gap: 6px;
   padding: 4px 12px;
   border-radius: var(--md-shape-sm);
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
   border: 1px solid var(--md-sys-color-outline-variant);
   background-color: var(--md-sys-color-surface-container-low);
   color: var(--md-sys-color-on-surface-variant);
@@ -1467,12 +1456,12 @@ input[type="checkbox"]:focus-visible {
 .item-card {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
+  gap: 10px;
+  padding: 7px 12px;
   background-color: var(--md-sys-color-surface-container-lowest);
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-shape-md);
-  margin-bottom: 6px;
+  margin-bottom: 4px;
   cursor: pointer;
   transition: background-color 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 }
@@ -1520,14 +1509,14 @@ input[type="checkbox"]:focus-visible {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 3px;
+  margin-top: 2px;
   flex-wrap: wrap;
 }
 
 /* Badges for due date, repeat, project, contexts */
 .meta-tag {
-  font-size: 0.73rem;
-  padding: 1px 7px;
+  font-size: var(--fs-xs);
+  padding: 1px 6px;
   border-radius: var(--md-shape-xs);
   display: inline-flex;
   align-items: center;
@@ -1538,7 +1527,7 @@ input[type="checkbox"]:focus-visible {
 
 .tag-project {
   background-color: var(--gtd-blue-50);
-  color: var(--gtd-blue-600);
+  color: var(--md-sys-color-primary);
   font-weight: 500;
 }
 
@@ -1560,12 +1549,12 @@ input[type="checkbox"]:focus-visible {
 }
 .tag-waiting.is-overdue {
   background-color: var(--gtd-amber-100);
-  color: var(--gtd-amber-800);
+  color: var(--gtd-amber-900);
   font-weight: 600;
 }
 .waiting-since-note {
   margin-top: 6px;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   color: var(--md-sys-color-on-surface-variant);
 }
 .waiting-since-note.is-overdue {
@@ -1579,21 +1568,22 @@ input[type="checkbox"]:focus-visible {
 }
 
 /* Due Date Coloring */
+/* 期限バッジ: 文字色は背景に対して 4.5:1 以上を保つ（ダークは補助パレット側で反転） */
 .due-overdue {
   background-color: var(--md-sys-color-error-container);
-  color: var(--md-sys-color-error);
+  color: var(--gtd-red-700);
   font-weight: 600;
 }
 
 .due-today {
   background-color: var(--gtd-amber-100);
-  color: var(--gtd-orange-600);
+  color: var(--gtd-orange-800);
   font-weight: 600;
 }
 
 .due-soon {
   background-color: var(--gtd-yellow-50);
-  color: var(--gtd-orange-500);
+  color: var(--gtd-amber-800);
   border: 1px solid var(--gtd-yellow-300);
   font-weight: 600;
 }
@@ -1620,7 +1610,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .empty-state .empty-desc {
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   margin-top: 4px;
   max-width: 420px;
   line-height: 1.6;
@@ -1698,16 +1688,16 @@ input[type="checkbox"]:focus-visible {
 }
 
 .detail-body {
-  padding: 16px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .detail-form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 /* Status Segmented Buttons */
@@ -1724,7 +1714,7 @@ input[type="checkbox"]:focus-visible {
   flex-direction: column;
   gap: 1px;
   padding: 5px 2px;
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
   border: none;
   border-left: 1px solid var(--md-sys-color-outline-variant);
   border-radius: 0;
@@ -1748,7 +1738,7 @@ input[type="checkbox"]:focus-visible {
   margin-top: 8px;
   padding: 8px 16px;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   font-weight: 600;
   border: none;
   border-radius: var(--md-shape-full);
@@ -1780,7 +1770,7 @@ input[type="checkbox"]:focus-visible {
   justify-content: center;
   gap: 6px;
   padding: 7px 6px;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   text-align: center;
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-shape-sm);
@@ -1816,7 +1806,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .form-label {
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--md-sys-color-on-surface-variant);
   display: flex;
@@ -1830,7 +1820,7 @@ input[type="checkbox"]:focus-visible {
   width: 15px;
   height: 15px;
   flex-shrink: 0;
-  color: var(--md-sys-color-outline);
+  color: var(--md-sys-color-on-surface-variant);
 }
 
 .form-input, .form-select, .form-textarea {
@@ -1848,7 +1838,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .form-input, .form-select {
-  height: 38px;
+  height: 34px;
   line-height: 1.4;
 }
 
@@ -1906,14 +1896,14 @@ input[type="checkbox"]:focus-visible {
 }
 
 .summary-label {
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--md-sys-color-on-surface);
   flex-shrink: 0;
 }
 
 .body-preview-snippet {
-  font-size: 0.78rem;
+  font-size: var(--fs-sm);
   color: var(--md-sys-color-outline);
   white-space: nowrap;
   overflow: hidden;
@@ -1926,7 +1916,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .body-empty-hint {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   color: var(--md-sys-color-primary);
   font-weight: 500;
 }
@@ -1985,7 +1975,7 @@ input[type="checkbox"]:focus-visible {
   gap: 4px;
   padding: 3px 10px;
   border-radius: var(--md-shape-full);
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   border: 1px solid var(--md-sys-color-outline-variant);
   background: var(--md-sys-color-surface-container-lowest);
   color: var(--md-sys-color-on-surface-variant);
@@ -2010,11 +2000,11 @@ input[type="checkbox"]:focus-visible {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 10px;
+  padding: 6px 10px;
   border-radius: var(--md-shape-sm);
   background-color: var(--md-sys-color-surface-container-lowest);
   border: 1px solid var(--md-sys-color-outline-variant);
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .attachment-item.editing {
@@ -2038,7 +2028,7 @@ input[type="checkbox"]:focus-visible {
   align-items: center;
   gap: 8px;
   overflow: hidden;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
 }
 
 .attachment-actions {
@@ -2049,7 +2039,7 @@ input[type="checkbox"]:focus-visible {
 
 .btn-small {
   padding: 4px 8px;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   border-radius: var(--md-shape-xs);
   border: 1px solid var(--md-sys-color-outline-variant);
   background-color: var(--md-sys-color-surface-container);
@@ -2062,18 +2052,6 @@ input[type="checkbox"]:focus-visible {
 }
 .btn-small:hover {
   background-color: var(--md-sys-color-surface-container-high);
-}
-
-.paste-hint {
-  font-size: 0.75rem;
-  color: var(--md-sys-color-outline);
-  background-color: var(--md-sys-color-surface-container);
-  padding: 6px 10px;
-  border-radius: var(--md-shape-sm);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 8px;
 }
 
 /* Image preview in detail */
@@ -2113,7 +2091,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .review-phase-label {
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -2134,7 +2112,7 @@ input[type="checkbox"]:focus-visible {
   text-decoration: none;
   color: var(--md-sys-color-on-surface-variant);
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   border-bottom: 3px solid transparent;
   margin-bottom: -1px;
   display: inline-flex;
@@ -2166,7 +2144,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .review-step-desc {
-  font-size: 0.88rem;
+  font-size: var(--fs-md);
   color: var(--md-sys-color-on-surface-variant);
   margin-top: 4px;
   line-height: 1.6;
@@ -2187,18 +2165,18 @@ input[type="checkbox"]:focus-visible {
 }
 
 .review-muted {
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
   color: var(--md-sys-color-outline);
 }
 
 .review-hint {
-  font-size: 0.78rem;
+  font-size: var(--fs-sm);
   color: var(--md-sys-color-outline);
   margin-top: 12px;
 }
 
 .review-summary-line {
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   color: var(--md-sys-color-on-surface-variant);
   margin-bottom: 12px;
   display: flex;
@@ -2212,13 +2190,13 @@ input[type="checkbox"]:focus-visible {
 }
 
 .review-done-note {
-  font-size: 0.88rem;
+  font-size: var(--fs-md);
   color: var(--gtd-green-800);
   padding: 12px 0;
 }
 
 .review-prompts {
-  font-size: 0.88rem;
+  font-size: var(--fs-md);
   color: var(--md-sys-color-on-surface-variant);
   background-color: var(--md-sys-color-surface-container);
   border-radius: var(--md-shape-md);
@@ -2317,7 +2295,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .review-trigger-category {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
   color: var(--md-sys-color-outline);
   margin-bottom: 4px;
@@ -2329,7 +2307,7 @@ input[type="checkbox"]:focus-visible {
   gap: 8px;
   padding: 5px 6px;
   border-radius: var(--md-shape-sm);
-  font-size: 0.88rem;
+  font-size: var(--fs-md);
   line-height: 1.5;
   cursor: pointer;
 }
@@ -2358,7 +2336,7 @@ input[type="checkbox"]:focus-visible {
 .review-trigger-edit-row .form-input {
   flex: 1;
   padding: 5px 8px;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
 }
 
 .review-trigger-add {
@@ -2371,7 +2349,7 @@ input[type="checkbox"]:focus-visible {
 
 .review-trigger-add .form-input {
   padding: 5px 8px;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   flex: 1;
 }
 
@@ -2392,7 +2370,7 @@ input[type="checkbox"]:focus-visible {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   padding: 4px 6px;
   border-radius: var(--md-shape-sm);
   cursor: pointer;
@@ -2433,7 +2411,7 @@ input[type="checkbox"]:focus-visible {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   padding: 4px 8px;
   border-radius: var(--md-shape-sm);
   color: var(--md-sys-color-on-surface-variant);
@@ -2458,7 +2436,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .review-done-date {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   color: var(--md-sys-color-outline);
 }
 
@@ -2500,7 +2478,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .review-reviewed-group > summary {
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
   color: var(--md-sys-color-outline);
   cursor: pointer;
   margin-bottom: 8px;
@@ -2550,7 +2528,7 @@ input[type="checkbox"]:focus-visible {
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
   color: var(--md-sys-color-on-surface-variant);
   margin-bottom: 8px;
 }
@@ -2584,7 +2562,7 @@ input[type="checkbox"]:focus-visible {
   padding: 3px 10px;
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-shape-full);
-  font-size: 0.78rem;
+  font-size: var(--fs-sm);
   color: var(--md-sys-color-on-surface-variant);
   text-decoration: none;
   background-color: var(--md-sys-color-surface-container-lowest);
@@ -2647,7 +2625,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .review-project-counter {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--md-sys-color-outline);
 }
@@ -2676,7 +2654,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .review-reviewed-chip {
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   padding: 1px 8px;
   border-radius: var(--md-shape-full);
@@ -2692,7 +2670,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .review-outcome-label {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
   color: var(--md-sys-color-outline);
 }
@@ -2700,11 +2678,11 @@ input[type="checkbox"]:focus-visible {
 .review-outcome-input {
   resize: vertical;
   min-height: 2.6em;
-  font-size: 0.88rem;
+  font-size: var(--fs-md);
 }
 
 .review-callout {
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   line-height: 1.6;
   padding: 10px 14px;
   border-radius: var(--md-shape-md);
@@ -2738,7 +2716,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .review-project-group-title {
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   font-weight: 700;
   color: var(--md-sys-color-on-surface-variant);
   display: flex;
@@ -2767,7 +2745,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .review-project-actions kbd {
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   opacity: 0.8;
 }
 
@@ -2802,7 +2780,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .review-complete-card p {
-  font-size: 0.88rem;
+  font-size: var(--fs-md);
   margin-top: 6px;
   color: var(--gtd-green-800);
 }
@@ -2843,7 +2821,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .review-stat-label {
-  font-size: 0.78rem;
+  font-size: var(--fs-sm);
   color: var(--md-sys-color-on-surface-variant);
 }
 
@@ -2870,9 +2848,9 @@ input[type="checkbox"]:focus-visible {
 }
 
 .nav-sublabel {
-  font-size: 0.68rem;
+  font-size: var(--fs-2xs);
   font-weight: 400;
-  color: var(--md-sys-color-outline);
+  color: var(--md-sys-color-on-surface-variant);
 }
 
 .nav-sublabel.overdue {
@@ -2896,7 +2874,7 @@ input[type="checkbox"]:focus-visible {
   color: var(--md-sys-color-surface);
   padding: 10px 10px 10px 18px;
   border-radius: var(--md-shape-sm);
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   box-shadow: var(--md-elevation-3);
   z-index: 1000;
   transition: opacity 0.3s ease;
@@ -2942,15 +2920,15 @@ input[type="checkbox"]:focus-visible {
 }
 
 .scheduled-section-group {
-  margin-bottom: 24px;
+  margin-bottom: 18px;
 }
 
 .scheduled-section-header {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 14px;
-  margin-bottom: 8px;
+  padding: 6px 12px;
+  margin-bottom: 6px;
   background-color: var(--md-sys-color-surface-container);
   color: var(--md-sys-color-on-surface);
   border-radius: var(--md-shape-md);
@@ -2984,7 +2962,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .scheduled-section-title {
-  font-size: 0.88rem;
+  font-size: var(--fs-md);
   font-weight: 600;
   margin: 0;
   letter-spacing: 0.01em;
@@ -2993,7 +2971,7 @@ input[type="checkbox"]:focus-visible {
 
 .scheduled-badge {
   margin-left: auto;
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   padding: 2px 8px;
   border-radius: var(--md-shape-full);
@@ -3016,7 +2994,7 @@ input[type="checkbox"]:focus-visible {
 .scheduled-empty-row {
   padding: 10px 14px;
   color: var(--md-sys-color-outline);
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
   background-color: var(--md-sys-color-surface-container-lowest);
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-shape-sm);
@@ -3026,7 +3004,7 @@ input[type="checkbox"]:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.78rem;
+  font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--md-sys-color-on-tertiary-container);
   background-color: var(--md-sys-color-tertiary-container);
@@ -3179,7 +3157,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .modal-subtitle {
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   color: var(--md-sys-color-on-surface-variant);
   margin: 0;
 }
@@ -3221,7 +3199,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .modal-footer-hint {
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   color: var(--md-sys-color-on-surface-variant);
   display: flex;
   align-items: center;
@@ -3255,7 +3233,7 @@ input[type="checkbox"]:focus-visible {
   background: none;
   border: none;
   color: var(--md-sys-color-primary);
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   cursor: pointer;
   padding: 2px 6px;
 }
@@ -3291,7 +3269,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .modal-dialog .form-label {
-  font-size: 0.78rem;
+  font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--md-sys-color-on-surface-variant);
 }
@@ -3305,7 +3283,7 @@ input[type="checkbox"]:focus-visible {
   background-color: var(--md-sys-color-surface);
   border-radius: var(--md-shape-xs);
   padding: 8px 12px;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   color: var(--md-sys-color-on-surface);
   transition: all 0.15s ease;
   outline: none;
@@ -3317,8 +3295,8 @@ input[type="checkbox"]:focus-visible {
 }
 
 .form-hint {
-  font-size: 0.72rem;
-  color: var(--md-sys-color-outline);
+  font-size: var(--fs-2xs);
+  color: var(--md-sys-color-on-surface-variant);
   margin-top: 2px;
 }
 
@@ -3334,7 +3312,7 @@ input[type="checkbox"]:focus-visible {
   border: none;
   border-radius: var(--md-shape-xs);
   padding: 8px 16px;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   font-weight: 500;
   cursor: pointer;
   display: inline-flex;
@@ -3354,7 +3332,7 @@ input[type="checkbox"]:focus-visible {
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-shape-xs);
   padding: 6px 14px;
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -3384,7 +3362,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .launcher-count-badge {
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   padding: 2px 8px;
   border-radius: var(--md-shape-full);
   background-color: var(--md-sys-color-surface-container-high);
@@ -3411,13 +3389,13 @@ input[type="checkbox"]:focus-visible {
 }
 
 .launcher-empty-text {
-  font-size: 0.88rem;
+  font-size: var(--fs-md);
   font-weight: 500;
   color: var(--md-sys-color-on-surface-variant);
 }
 
 .launcher-empty-sub {
-  font-size: 0.78rem;
+  font-size: var(--fs-sm);
   color: var(--md-sys-color-outline);
 }
 
@@ -3488,13 +3466,13 @@ input[type="checkbox"]:focus-visible {
 }
 
 .launcher-card-name {
-  font-size: 0.88rem;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--md-sys-color-on-surface);
 }
 
 .launcher-tag {
-  font-size: 0.65rem;
+  font-size: var(--fs-2xs);
   padding: 1px 6px;
   border-radius: var(--md-shape-xs);
   font-weight: 500;
@@ -3506,7 +3484,7 @@ input[type="checkbox"]:focus-visible {
 .launcher-tag-file { background-color: var(--gtd-slate-50); color: var(--gtd-slate-800); }
 
 .launcher-card-target {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   color: var(--md-sys-color-outline);
   white-space: nowrap;
   overflow: hidden;
@@ -3515,7 +3493,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .launcher-card-desc {
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   color: var(--md-sys-color-on-surface-variant);
   display: flex;
   align-items: center;
@@ -3534,7 +3512,7 @@ input[type="checkbox"]:focus-visible {
   background-color: var(--md-sys-color-surface);
   border-radius: var(--md-shape-xs);
   padding: 5px 9px;
-  font-size: 0.78rem;
+  font-size: var(--fs-sm);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -3608,20 +3586,20 @@ input[type="checkbox"]:focus-visible {
 }
 
 .launcher-tag-micro {
-  font-size: 0.65rem;
+  font-size: var(--fs-2xs);
   padding: 1px 5px;
   border-radius: var(--md-shape-xs);
   font-weight: 500;
 }
 
 .search-launcher-target {
-  font-size: 0.74rem;
+  font-size: var(--fs-xs);
   color: var(--md-sys-color-outline);
   font-family: SFMono-Regular, Consolas, monospace;
 }
 
 .search-launcher-desc-badge {
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   background-color: var(--gtd-indigo-50-2);
   color: var(--gtd-violet-600-2);
 }
@@ -3639,7 +3617,7 @@ input[type="checkbox"]:focus-visible {
   border-radius: var(--md-shape-full);
   background-color: var(--gtd-indigo-500);
   color: var(--md-sys-color-on-primary);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 500;
   box-shadow: 0 1px 2px color-mix(in srgb, var(--gtd-indigo-500) 30%, transparent);
 }
@@ -3651,7 +3629,7 @@ input[type="checkbox"]:focus-visible {
   border: 1px solid var(--md-sys-color-primary);
   border-radius: var(--md-shape-full);
   padding: 6px 14px;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   font-weight: 500;
   cursor: pointer;
   display: inline-flex;
@@ -3663,26 +3641,6 @@ input[type="checkbox"]:focus-visible {
 .search-empty-action-btn:hover {
   background-color: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
-}
-
-.search-footer-launcher-link {
-  background: none;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-shape-xs);
-  padding: 3px 8px;
-  font-size: 0.74rem;
-  color: var(--md-sys-color-on-surface-variant);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  transition: all 0.15s ease;
-}
-
-.search-footer-launcher-link:hover {
-  background-color: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-primary);
-  border-color: var(--md-sys-color-primary);
 }
 
 /* ==========================================================================
@@ -3765,7 +3723,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .time-alert-message {
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   color: var(--md-sys-color-on-surface-variant);
   margin-top: 2px;
   white-space: nowrap;
@@ -3779,7 +3737,7 @@ input[type="checkbox"]:focus-visible {
   border: none;
   border-radius: var(--md-shape-full);
   padding: 8px 18px;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   font-weight: 600;
   cursor: pointer;
   flex-shrink: 0;
@@ -3820,7 +3778,7 @@ input[type="checkbox"]:focus-visible {
   border: none;
   background: transparent;
   border-radius: var(--md-shape-full);
-  font-size: 0.86rem;
+  font-size: var(--fs-md);
   font-weight: 500;
   color: var(--md-sys-color-on-surface-variant);
   cursor: pointer;
@@ -3870,7 +3828,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .timer-mode-label {
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--md-sys-color-primary);
   letter-spacing: 0.02em;
@@ -3908,7 +3866,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .timer-section-label {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--md-sys-color-on-surface-variant);
   margin-bottom: 8px;
@@ -3931,7 +3889,7 @@ input[type="checkbox"]:focus-visible {
   border: 1px solid var(--md-sys-color-outline-variant);
   background-color: var(--md-sys-color-surface-container-lowest);
   color: var(--md-sys-color-on-surface);
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -3967,7 +3925,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .timer-stepper-label {
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
   color: var(--md-sys-color-on-surface-variant);
   font-weight: 500;
 }
@@ -3983,7 +3941,7 @@ input[type="checkbox"]:focus-visible {
   border: 1px solid var(--md-sys-color-outline-variant);
   background-color: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-on-surface);
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -4142,13 +4100,13 @@ input[type="checkbox"]:focus-visible {
 }
 
 .alarm-status-headline {
-  font-size: 0.88rem;
+  font-size: var(--fs-md);
   font-weight: 700;
   line-height: 1.3;
 }
 
 .alarm-status-detail {
-  font-size: 0.78rem;
+  font-size: var(--fs-sm);
   opacity: 0.85;
   margin-top: 2px;
 }
@@ -4177,7 +4135,7 @@ input[type="checkbox"]:focus-visible {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.78rem;
+  font-size: var(--fs-sm);
   color: var(--md-sys-color-on-surface-variant);
   margin-bottom: 5px;
 }
@@ -4211,7 +4169,7 @@ input[type="checkbox"]:focus-visible {
   color: var(--md-sys-color-on-error-container);
   border: 1px solid color-mix(in srgb, var(--md-sys-color-error) 25%, transparent);
   border-radius: var(--md-shape-sm);
-  font-size: 0.78rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
@@ -4242,15 +4200,15 @@ input[type="checkbox"]:focus-visible {
 }
 
 .project-section-group {
-  margin-bottom: 24px;
+  margin-bottom: 18px;
 }
 
 .project-section-header {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 14px;
-  margin-bottom: 8px;
+  padding: 6px 12px;
+  margin-bottom: 6px;
   background-color: var(--md-sys-color-surface-container);
   color: var(--md-sys-color-on-surface);
   border-radius: var(--md-shape-md);
@@ -4284,7 +4242,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .project-section-title {
-  font-size: 0.88rem;
+  font-size: var(--fs-md);
   font-weight: 700;
   margin: 0;
   letter-spacing: 0.01em;
@@ -4293,7 +4251,7 @@ input[type="checkbox"]:focus-visible {
 
 .project-section-badge {
   margin-left: auto;
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 9999px;
@@ -4302,7 +4260,7 @@ input[type="checkbox"]:focus-visible {
 
 .project-section-empty {
   padding: 12px 14px;
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
   color: var(--md-sys-color-outline);
   font-style: italic;
   border-radius: var(--md-shape-sm);
@@ -4336,7 +4294,7 @@ input[type="checkbox"]:focus-visible {
   color: var(--md-sys-color-on-surface);
   cursor: pointer;
   user-select: none;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   font-weight: 600;
   transition: background-color 0.15s ease;
 }
@@ -4346,7 +4304,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .project-section-toggle-hint {
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   color: var(--md-sys-color-outline);
   margin-left: 8px;
   font-weight: normal;
@@ -4399,7 +4357,7 @@ input[type="checkbox"]:focus-visible {
   gap: 4px;
   padding: 3px 8px;
   margin-left: auto;
-  font-size: 0.74rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   border-radius: var(--md-shape-sm);
   border: 1px solid var(--md-sys-color-outline-variant);
@@ -4435,7 +4393,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .detail-status-pill {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 9999px;
@@ -4447,7 +4405,7 @@ input[type="checkbox"]:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--md-sys-color-primary);
   text-decoration: none;
@@ -4524,7 +4482,7 @@ input[type="checkbox"]:focus-visible {
   align-items: center;
   gap: 4px;
   padding: 3px 8px;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   font-weight: 500;
   border: none;
   background: transparent;
@@ -4556,7 +4514,7 @@ input[type="checkbox"]:focus-visible {
   background-color: var(--gtd-sky-50);
   border: 1px solid var(--gtd-sky-200);
   color: var(--gtd-sky-800);
-  font-size: 0.78rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
@@ -4568,7 +4526,7 @@ input[type="checkbox"]:focus-visible {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
   flex-shrink: 0;
   margin-right: 2px;
@@ -4607,7 +4565,7 @@ input[type="checkbox"]:focus-visible {
   background-color: var(--gtd-slate-50);
   color: var(--gtd-slate-700);
   border: 1px solid var(--gtd-slate-200);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   padding: 1px 5px;
   border-radius: 4px;
   display: inline-flex;
@@ -4714,7 +4672,7 @@ input[type="checkbox"]:focus-visible {
 
 .btn-micro {
   padding: 2px 6px;
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 500;
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: 4px;
@@ -4810,7 +4768,7 @@ input[type="checkbox"]:focus-visible {
   border: 1px solid var(--md-sys-color-outline-variant);
   background-color: var(--md-sys-color-surface-container-lowest);
   color: var(--md-sys-color-on-surface-variant);
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
@@ -4823,7 +4781,7 @@ input[type="checkbox"]:focus-visible {
 
 /* 詳細ペインの自動保存状態 */
 .detail-save-status {
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   color: var(--md-sys-color-outline);
   white-space: nowrap;
 }
@@ -4847,7 +4805,7 @@ input[type="checkbox"]:focus-visible {
   left: 12px;
   top: 50%;
   transform: translateY(-50%);
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   color: var(--md-sys-color-outline);
   pointer-events: none;
 }
@@ -4892,7 +4850,7 @@ input[type="checkbox"]:focus-visible {
   align-items: center;
   gap: 6px;
   padding: 8px 12px;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--md-sys-color-on-surface-variant);
   cursor: pointer;
@@ -4906,7 +4864,7 @@ input[type="checkbox"]:focus-visible {
 .detail-options-value {
   margin-left: auto;
   font-weight: 400;
-  color: var(--md-sys-color-outline);
+  color: var(--md-sys-color-on-surface-variant);
 }
 
 .detail-options-body {
@@ -4924,7 +4882,7 @@ input[type="checkbox"]:focus-visible {
   left: 16px;
   right: 16px;
   padding: 6px 12px;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   color: var(--md-sys-color-on-surface-variant);
   background-color: var(--md-sys-color-surface-container-lowest);
   border: 1px solid var(--md-sys-color-outline-variant);
@@ -4944,7 +4902,7 @@ input[type="checkbox"]:focus-visible {
 .quick-capture-hint code,
 .shortcuts-table kbd {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   padding: 1px 5px;
   border-radius: var(--md-shape-xs);
   background-color: var(--md-sys-color-surface-container-high);
@@ -4959,13 +4917,13 @@ input[type="checkbox"]:focus-visible {
 .shortcuts-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
 }
 
 .shortcuts-table th {
   padding: 12px 0 4px;
   text-align: left;
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   letter-spacing: 0.5px;
   text-transform: uppercase;
@@ -4994,7 +4952,7 @@ input[type="checkbox"]:focus-visible {
   gap: 6px;
   padding: 6px 16px;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   border: none;
   border-radius: var(--md-shape-full);
@@ -5017,7 +4975,7 @@ input[type="checkbox"]:focus-visible {
   align-items: center;
   gap: 6px;
   padding: 8px 12px;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--md-sys-color-on-surface-variant);
   cursor: pointer;
@@ -5037,7 +4995,7 @@ input[type="checkbox"]:focus-visible {
 }
 .promote-project-help {
   margin: 0 0 4px;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   color: var(--md-sys-color-on-surface-variant);
 }
 .promote-project-actions {
@@ -5063,7 +5021,7 @@ input[type="checkbox"]:focus-visible {
   gap: 12px;
 }
 .process-remaining {
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   color: var(--md-sys-color-on-surface-variant);
 }
 .process-remaining strong {
@@ -5072,7 +5030,7 @@ input[type="checkbox"]:focus-visible {
 }
 .process-notice {
   margin: 12px 0 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   color: var(--md-sys-color-on-surface-variant);
 }
 .process-card {
@@ -5109,15 +5067,15 @@ input[type="checkbox"]:focus-visible {
   align-items: center;
   gap: 6px;
   margin-top: 12px;
-  font-size: 0.75rem;
-  color: var(--md-sys-color-outline);
+  font-size: var(--fs-xs);
+  color: var(--md-sys-color-on-surface-variant);
 }
 .process-section {
   margin-top: 20px;
 }
 .process-section-title {
   margin: 0 0 8px;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--md-sys-color-on-surface-variant);
@@ -5150,7 +5108,7 @@ input[type="checkbox"]:focus-visible {
 .process-footer kbd,
 .process-footer-hint kbd {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   padding: 1px 6px;
   border-radius: var(--md-shape-xs);
   background-color: var(--md-sys-color-surface-container-high);
@@ -5162,11 +5120,11 @@ input[type="checkbox"]:focus-visible {
   text-align: center;
 }
 .process-action-label {
-  font-size: 0.85rem;
+  font-size: var(--fs-md);
   font-weight: 600;
 }
 .process-action-sub {
-  font-size: 0.72rem;
+  font-size: var(--fs-2xs);
   color: var(--md-sys-color-on-surface-variant);
 }
 .process-action.is-primary {
@@ -5189,12 +5147,12 @@ input[type="checkbox"]:focus-visible {
   margin-top: 10px;
 }
 .process-contexts-label {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   color: var(--md-sys-color-on-surface-variant);
 }
 .process-contexts .chip {
   font: inherit;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   cursor: pointer;
 }
 .process-panel {
@@ -5226,7 +5184,7 @@ input[type="checkbox"]:focus-visible {
   border-top: 1px solid var(--md-sys-color-outline-variant);
 }
 .process-footer-hint {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   color: var(--md-sys-color-on-surface-variant);
 }
 .empty-state .empty-actions .btn-filled {
@@ -5260,7 +5218,7 @@ a.btn-filled {
 }
 .context-group-link {
   margin-left: auto;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   color: var(--md-sys-color-primary);
   text-decoration: none;
 }
