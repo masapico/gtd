@@ -26,9 +26,9 @@
   <!-- 「戻る / 進む」は部分差し替えではなくページ再読み込みで復元する（JS 側の状態と確実に揃えるため） -->
   <meta name="htmx-config" content='{"history":"reload"}'>
 
-  <link rel="stylesheet" href="/static/style.css?v=29">
+  <link rel="stylesheet" href="/static/style.css?v=30">
   <script src="/static/htmx.min.js"></script>
-  <script src="/static/app.js?v=29"></script>
+  <script src="/static/app.js?v=30"></script>
 </head>
 <body hx-ext="morph">
 
@@ -42,7 +42,6 @@
       </button>
 
       <div class="brand-section">
-        <span class="brand-monogram" aria-hidden="true">GTD</span>
         <span class="brand-name">Getting Things Done</span>
       </div>
     </div>
@@ -60,7 +59,7 @@
             name="title" 
             class="quick-capture-input" 
             type="text" 
-            placeholder="Ctrl+I  タスクを追加  #文脈  ^期日  ~開始" 
+            placeholder="Ctrl+i  タスクを追加  #文脈  ^期日  ~開始" 
             aria-describedby="quick-capture-hint"
             autocomplete="off" 
             required
