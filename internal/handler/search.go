@@ -24,4 +24,3 @@ func (h *Handler) Search(w http.ResponseWriter, r *http.Request) {
 
 	h.Render(w, "search_results.html", res)
 }
-

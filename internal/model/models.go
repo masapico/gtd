@@ -179,8 +179,8 @@ func (i Item) FormattedStartDate() string {
 		return ""
 	}
 	s := *i.StartDate
-	if idx := strings.Index(s, "T"); idx != -1 {
-		return s[:idx]
+	if before, _, ok := strings.Cut(s, "T"); ok {
+		return before
 	}
 	if len(s) > 10 {
 		return s[:10]
@@ -248,8 +248,8 @@ func (i Item) FormattedDueDate() string {
 		return ""
 	}
 	s := *i.DueDate
-	if idx := strings.Index(s, "T"); idx != -1 {
-		return s[:idx]
+	if before, _, ok := strings.Cut(s, "T"); ok {
+		return before
 	}
 	if len(s) > 10 {
 		return s[:10]

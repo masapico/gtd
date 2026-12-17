@@ -170,4 +170,3 @@ func nextWeekday(now time.Time, target time.Weekday) time.Time {
 	}
 	return now.AddDate(0, 0, daysAhead)
 }
-

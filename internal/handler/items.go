@@ -459,4 +459,3 @@ func (h *Handler) DeleteContext(w http.ResponseWriter, r *http.Request) {
 	h.Trigger(w, "contextChanged", "itemChanged")
 	w.WriteHeader(http.StatusOK)
 }
-

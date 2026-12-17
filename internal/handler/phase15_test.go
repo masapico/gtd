@@ -122,7 +122,7 @@ func TestDoneViewSectionsAndMore(t *testing.T) {
 	h, mux, cleanup := setupTestServer(t)
 	defer cleanup()
 
-	for i := 0; i < doneDefaultLimit+1; i++ {
+	for i := range doneDefaultLimit + 1 {
 		id, err := db.CreateItem(h.DB, &model.Item{Title: fmt.Sprintf("完了 %d", i), Status: "next"})
 		if err != nil {
 			t.Fatal(err)

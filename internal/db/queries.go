@@ -68,10 +68,7 @@ func addMonths(t time.Time, months int) time.Time {
 	targetMonth := month + time.Month(months)
 	firstOfTarget := time.Date(year, targetMonth, 1, 0, 0, 0, 0, t.Location())
 	lastDay := firstOfTarget.AddDate(0, 1, -1).Day()
-	targetDay := day
-	if targetDay > lastDay {
-		targetDay = lastDay
-	}
+	targetDay := min(day, lastDay)
 	return time.Date(firstOfTarget.Year(), firstOfTarget.Month(), targetDay, 0, 0, 0, 0, t.Location())
 }
 
@@ -158,7 +155,7 @@ func GetSidebarCounts(db *sql.DB) (model.SidebarCounts, error) {
 // GetItems はフィルタ条件に従ってアイテム一覧を取得します
 func GetItems(db *sql.DB, filter model.ItemFilter) ([]model.Item, error) {
 	var conditions []string
-	var args []interface{}
+	var args []any
 
 	if filter.View != "" {
 		if filter.View == "project" {
@@ -270,11 +267,11 @@ func GetItems(db *sql.DB, filter model.ItemFilter) ([]model.Item, error) {
 			it.ProjectID = &pID.Int64
 		}
 		if sDate.Valid && sDate.String != "" {
-			cleanDate := strings.Split(sDate.String, "T")[0]
+			cleanDate, _, _ := strings.Cut(sDate.String, "T")
 			it.StartDate = &cleanDate
 		}
 		if dDate.Valid && dDate.String != "" {
-			cleanDate := strings.Split(dDate.String, "T")[0]
+			cleanDate, _, _ := strings.Cut(dDate.String, "T")
 			it.DueDate = &cleanDate
 		}
 		if lRev.Valid {
@@ -349,11 +346,11 @@ func GetItemByID(db *sql.DB, id int64) (*model.Item, error) {
 		it.ProjectID = &pID.Int64
 	}
 	if sDate.Valid && sDate.String != "" {
-		cleanDate := strings.Split(sDate.String, "T")[0]
+		cleanDate, _, _ := strings.Cut(sDate.String, "T")
 		it.StartDate = &cleanDate
 	}
 	if dDate.Valid && dDate.String != "" {
-		cleanDate := strings.Split(dDate.String, "T")[0]
+		cleanDate, _, _ := strings.Cut(dDate.String, "T")
 		it.DueDate = &cleanDate
 	}
 	if lRev.Valid {
@@ -662,7 +659,7 @@ func CreateProject(db *sql.DB, p *model.Project) (int64, error) {
 // UpdateProject はプロジェクト情報を更新します
 func UpdateProject(db *sql.DB, p *model.Project) error {
 	typeClause := ""
-	args := []interface{}{p.Name, p.Description, p.Status}
+	args := []any{p.Name, p.Description, p.Status}
 	if p.Type != "" {
 		typeClause = ", type = ?"
 		args = append(args, p.Type)
@@ -1181,7 +1178,7 @@ func GetStaleItemsForReview(db *sql.DB) ([]model.Item, error) {
 			it.ProjectID = &pID.Int64
 		}
 		if dDate.Valid && dDate.String != "" {
-			cleanDate := strings.Split(dDate.String, "T")[0]
+			cleanDate, _, _ := strings.Cut(dDate.String, "T")
 			it.DueDate = &cleanDate
 		}
 		if lRev.Valid {
@@ -1267,11 +1264,11 @@ func SearchOmni(database *sql.DB, query string, itemLimit, attachLimit int) (*mo
 			it.ProjectID = &pID.Int64
 		}
 		if sDate.Valid && sDate.String != "" {
-			cleanDate := strings.Split(sDate.String, "T")[0]
+			cleanDate, _, _ := strings.Cut(sDate.String, "T")
 			it.StartDate = &cleanDate
 		}
 		if dDate.Valid && dDate.String != "" {
-			cleanDate := strings.Split(dDate.String, "T")[0]
+			cleanDate, _, _ := strings.Cut(dDate.String, "T")
 			it.DueDate = &cleanDate
 		}
 		if lRev.Valid {
@@ -1476,5 +1473,3 @@ func SearchLaunchers(database *sql.DB, query string, limit int) ([]model.Launche
 	}
 	return list, nil
 }
-
-

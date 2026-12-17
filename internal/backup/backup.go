@@ -159,4 +159,3 @@ func addFileToZip(zipWriter *zip.Writer, srcPath, zipEntryName string) error {
 
 	return nil
 }
-

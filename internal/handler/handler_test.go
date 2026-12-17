@@ -517,7 +517,7 @@ func TestWeeklyReviewStep1ItemTriage(t *testing.T) {
 		t.Errorf("expected %s on item card in Step 1", cardIDAttr)
 	}
 	// Verify the buttons do NOT contain hx-get
-	for _, line := range strings.Split(step1HTML, "\n") {
+	for line := range strings.SplitSeq(step1HTML, "\n") {
 		if strings.Contains(line, "hx-patch=") || strings.Contains(line, "hx-delete=") {
 			if strings.Contains(line, "hx-get=") {
 				t.Errorf("found conflicting hx-get on line with mutation verb: %s", line)
@@ -1996,7 +1996,6 @@ func TestAttachmentRenameFlow(t *testing.T) {
 		t.Errorf("expected rename button in detail HTML")
 	}
 }
-
 
 func TestItemStatusChangeUndoPayload(t *testing.T) {
 	h, mux, cleanup := setupTestServer(t)

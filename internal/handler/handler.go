@@ -96,7 +96,7 @@ func (h *Handler) PushURL(w http.ResponseWriter, r *http.Request, path string) {
 }
 
 // Render は指定されたテンプレートを描画します
-func (h *Handler) Render(w http.ResponseWriter, name string, data interface{}) {
+func (h *Handler) Render(w http.ResponseWriter, name string, data any) {
 	var buf bytes.Buffer
 	err := h.Templates.ExecuteTemplate(&buf, name, data)
 	if err != nil {
@@ -113,11 +113,11 @@ func TemplateFuncs() template.FuncMap {
 		"add": func(a, b int) int {
 			return a + b
 		},
-		"dict": func(values ...interface{}) (map[string]interface{}, error) {
+		"dict": func(values ...any) (map[string]any, error) {
 			if len(values)%2 != 0 {
 				return nil, fmt.Errorf("invalid dict call")
 			}
-			dict := make(map[string]interface{}, len(values)/2)
+			dict := make(map[string]any, len(values)/2)
 			for i := 0; i < len(values); i += 2 {
 				key, ok := values[i].(string)
 				if !ok {
@@ -142,8 +142,8 @@ func TemplateFuncs() template.FuncMap {
 				return ""
 			}
 			val := *s
-			if idx := strings.Index(val, "T"); idx != -1 {
-				return val[:idx]
+			if before, _, ok := strings.Cut(val, "T"); ok {
+				return before
 			}
 			if len(val) > 10 {
 				return val[:10]

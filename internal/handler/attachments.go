@@ -33,8 +33,8 @@ func CleanPathInput(input string) string {
 		if len(target) >= 3 && target[0] == '/' && target[2] == ':' {
 			target = target[1:]
 		}
-	} else if strings.HasPrefix(target, "file://") {
-		target = strings.TrimPrefix(target, "file://")
+	} else if after, ok := strings.CutPrefix(target, "file://"); ok {
+		target = after
 	}
 
 	// 全角円記号 (U+FFE5) および半角円記号 (U+00A5) をバックスラッシュ (\) に統一
@@ -445,5 +445,3 @@ func (h *Handler) UpdateAttachment(w http.ResponseWriter, r *http.Request) {
 
 	h.Render(w, "attachment_item.html", data)
 }
-
-

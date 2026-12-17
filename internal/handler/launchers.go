@@ -264,4 +264,3 @@ func (h *Handler) LaunchApp(w http.ResponseWriter, r *http.Request) {
 	h.TriggerToast(w, fmt.Sprintf("「%s」を起動しました", launcher.Name))
 	w.WriteHeader(http.StatusOK)
 }
-

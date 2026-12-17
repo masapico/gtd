@@ -224,4 +224,3 @@ func TestProjectViewInboxIsolationAndSequential(t *testing.T) {
 		t.Errorf("Expected 'ステップ (順次実行)' section in sequential project HTML, got:\n%s", resSeq)
 	}
 }
-

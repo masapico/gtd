@@ -310,4 +310,3 @@ func writeChecksums(checksumPath string, results []ReleaseResult) error {
 	}
 	return os.WriteFile(checksumPath, []byte(sb.String()), 0644)
 }
-

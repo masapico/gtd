@@ -117,12 +117,12 @@ func RenderBitmap(size int) *image.RGBA {
 	samples := 4
 	step := 1.0 / float64(samples)
 
-	for y := 0; y < size; y++ {
-		for x := 0; x < size; x++ {
+	for y := range size {
+		for x := range size {
 			var rSum, gSum, bSum, aSum float64
 
-			for sy := 0; sy < samples; sy++ {
-				for sx := 0; sx < samples; sx++ {
+			for sy := range samples {
+				for sx := range samples {
 					px := float64(x) + (float64(sx)+0.5)*step
 					py := float64(y) + (float64(sy)+0.5)*step
 					p := Vec2{px, py}
@@ -250,14 +250,14 @@ func EncodeICO(images []*image.RGBA) ([]byte, error) {
 			bHeight = 0
 		}
 
-		buf.WriteByte(bWidth)           // Width
-		buf.WriteByte(bHeight)          // Height
-		buf.WriteByte(0)                // Color count
-		buf.WriteByte(0)                // Reserved
-		binary.Write(buf, binary.LittleEndian, uint16(1))  // Color planes
-		binary.Write(buf, binary.LittleEndian, uint16(32)) // Bit count (32 bits per pixel)
+		buf.WriteByte(bWidth)                                              // Width
+		buf.WriteByte(bHeight)                                             // Height
+		buf.WriteByte(0)                                                   // Color count
+		buf.WriteByte(0)                                                   // Reserved
+		binary.Write(buf, binary.LittleEndian, uint16(1))                  // Color planes
+		binary.Write(buf, binary.LittleEndian, uint16(32))                 // Bit count (32 bits per pixel)
 		binary.Write(buf, binary.LittleEndian, uint32(len(pngBuffers[i]))) // Size of image data
-		binary.Write(buf, binary.LittleEndian, offset)                      // Offset of image data
+		binary.Write(buf, binary.LittleEndian, offset)                     // Offset of image data
 
 		offset += uint32(len(pngBuffers[i]))
 	}
@@ -348,4 +348,3 @@ func main() {
 
 	fmt.Println("🎉 Favicon generation completed successfully!")
 }
-

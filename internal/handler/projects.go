@@ -170,7 +170,7 @@ func (h *Handler) ReorderProjectItems(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var ids []int64
-	for _, s := range strings.Split(r.FormValue("ids"), ",") {
+	for s := range strings.SplitSeq(r.FormValue("ids"), ",") {
 		s = strings.TrimSpace(s)
 		if s == "" {
 			continue
@@ -216,4 +216,3 @@ func (h *Handler) DeleteProject(w http.ResponseWriter, r *http.Request) {
 	h.Trigger(w, "projectChanged", "itemChanged")
 	w.WriteHeader(http.StatusOK)
 }
-

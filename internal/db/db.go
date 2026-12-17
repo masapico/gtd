@@ -239,4 +239,3 @@ func seedDefaultContexts(db *sql.DB) error {
 	}
 	return nil
 }
-

@@ -189,4 +189,3 @@ func TestItemIsDeferred(t *testing.T) {
 		t.Errorf("expected itemToday not to be deferred")
 	}
 }
-

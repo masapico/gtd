@@ -136,4 +136,3 @@ func TestProjectSequentialAndOrdering(t *testing.T) {
 		t.Errorf("Project should be IsWaitingOnly")
 	}
 }
-

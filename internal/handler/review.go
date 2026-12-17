@@ -142,4 +142,3 @@ func (h *Handler) MarkItemReviewed(w http.ResponseWriter, r *http.Request) {
 	h.Trigger(w, "itemChanged")
 	w.WriteHeader(http.StatusOK)
 }
-

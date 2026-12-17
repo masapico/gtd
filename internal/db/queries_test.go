@@ -670,8 +670,6 @@ func TestUpdateAttachmentLabel(t *testing.T) {
 	}
 }
 
-
-
 func TestFindOrCreateContextReturnsExisting(t *testing.T) {
 	dbPath := setupTestDB(t)
 	db, err := InitDB(dbPath)
